@@ -1,39 +1,23 @@
-# Local data and results: the folders stay in git, their contents don't
+# data / results
 data/*
 !data/.gitkeep
 outputs/*
 !outputs/.gitkeep
-
-# Third-party repos (e.g. Stable Audio 3) cloned next to our code
 external/
 
-# Audio and model weights, anywhere in the repo.
-# For one small demo clip you really want in git, use: git add -f <file>
+# audio, latents, checkpoints
 *.wav
 *.mp3
 *.flac
-*.ogg
-*.m4a
-*.aiff
 *.npy
-*.npz
 *.pt
-*.pth
 *.ckpt
 *.safetensors
 
-# Python
 __pycache__/
-*.py[cod]
+*.pyc
 *.egg-info/
 .venv/
-venv/
-.env
-
-# Jupyter
 .ipynb_checkpoints/
-
-# Editors and OS
 .DS_Store
 .vscode/
-.idea/
