@@ -27,8 +27,9 @@ import numpy as np
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
+from thirddeck.audio import load_audio  # noqa: E402
 from thirddeck.data.clips import SAMPLE_RATE, SAMPLES_PER_LATENT, build_clip, read_clip_list  # noqa: E402
-from thirddeck.sa3 import DECODER, decode_latents, read_audio_any  # noqa: E402  (also puts SA3 on sys.path)
+from thirddeck.sa3 import DECODER, decode_latents  # noqa: E402  (also puts SA3 on sys.path)
 from thirddeck.guidance.losses import loudness_db, loudness_loss, loudness_threshold  # noqa: E402
 from thirddeck.guidance.sampler import CONTEXT_FRAMES  # noqa: E402
 from sa3_mlx import patch_audio  # noqa: E402
@@ -56,8 +57,8 @@ def reset_peak_memory():
 
 def main():
     row = read_clip_list(CLIP_LIST)[0]
-    song_a = read_audio_any(str(REPO_DIR / row["song_a"]))
-    song_b = read_audio_any(str(REPO_DIR / row["song_b"]))
+    song_a = load_audio(REPO_DIR / row["song_a"])
+    song_b = load_audio(REPO_DIR / row["song_b"])
     clip = build_clip(song_a, song_b, row["a_cue_out_sec"], row["b_cue_in_sec"], row["bpm_a"], row["bpm_b"])
     gap_start_frame = clip.gap_start // SAMPLES_PER_LATENT
     gap_end_frame = clip.gap_end // SAMPLES_PER_LATENT
@@ -81,7 +82,7 @@ def main():
         audio = decode_latents(window)
         return audio[:, CONTEXT_FRAMES * SAMPLES_PER_LATENT:(CONTEXT_FRAMES + n_gap_frames) * SAMPLES_PER_LATENT]
 
-    threshold_db = loudness_threshold(clip, DELTA_DB)
+    threshold_db = loudness_threshold(clip.audio, clip.gap_start, clip.gap_end, DELTA_DB)
 
     def loss_fn(gap_latents):
         return loudness_loss(decode_gap(gap_latents), threshold_db)

@@ -10,7 +10,7 @@
 # All times get rounded to whole latent frames (4096 samples, ~93 ms) so the gap edges in the audio
 # and in the mask land on the same frame boundaries SA3 uses.
 #
-# Audio arrays are (channels, samples) float32 at 44.1 kHz, the same layout SA3's read_audio_any returns.
+# Audio arrays are (channels, samples) float32 at 44.1 kHz, what thirddeck/audio.py's load_audio returns.
 #
 # Example, the pilot pair (tempos are librosa estimates, A ~106.7 BPM and B ~90.5 BPM):
 #   clip = build_clip(song_a, song_b, a_cue_out_sec=153, b_cue_in_sec=22, bpm_a=106.7, bpm_b=90.5)

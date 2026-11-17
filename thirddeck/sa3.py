@@ -18,8 +18,7 @@ if not MLX_DIR.is_dir():
 sys.path[:0] = [str(MLX_DIR), str(MLX_DIR / "scripts")]
 
 import sa3_gradio  # noqa: E402
-from sa3_gradio import get_decoder, read_audio_any, run_generation  # noqa: E402,F401  (read_audio_any is for callers)
-from sa3_mlx import save_wav  # noqa: E402,F401  (for callers)
+from sa3_gradio import get_decoder, run_generation  # noqa: E402
 from models.defs.sa3_pipeline import patched_decode  # noqa: E402
 
 from thirddeck.data.clips import SAMPLE_RATE  # noqa: E402
@@ -28,11 +27,25 @@ DECODER = "same-l"   # the decoder SA3 uses for Medium
 STEPS = 8            # released model is tuned for 8
 CFG = 1.0            # no classifier-free guidance, same as the pilot runs
 
+# SA3's own timings, as runs.csv columns, all in seconds:
+#   dit_load_seconds   loading the DiT. SA3 caches one DiT per clip length (the RoPE length is baked in
+#                      at load), so this is nonzero for every new clip length
+#   sample_seconds     the 8 sampling steps
+#   decode_seconds     latents -> audio
+TIMING_COLUMNS = ["dit_load_seconds", "sample_seconds", "decode_seconds"]
+
 
 def sa3_commit():
     """Short hash of the SA3 checkout, saved with every run's settings."""
     return subprocess.run(["git", "-C", str(SA3_DIR), "rev-parse", "--short", "HEAD"],
                           capture_output=True, text=True).stdout.strip()
+
+
+def timing_columns(timings):
+    """SA3's timings dict (milliseconds) -> the TIMING_COLUMNS values in seconds."""
+    return {"dit_load_seconds": round(timings.get("dit_load_ms", 0) / 1000, 2),
+            "sample_seconds": round(timings.get("sample_ms", 0) / 1000, 2),
+            "decode_seconds": round(timings.get("decode_ms", 0) / 1000, 2)}
 
 
 def generate(clip, clip_path, prompt, seed, sigma, sampler=None):

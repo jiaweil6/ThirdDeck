@@ -25,7 +25,7 @@ import mlx.core as mx
 import numpy as np
 
 from thirddeck.data.clips import SAMPLES_PER_LATENT
-from thirddeck.guidance.losses import loudness_loss, loudness_threshold
+from thirddeck.guidance.losses import DELTA_DB, loudness_loss, loudness_threshold
 from thirddeck.sa3 import decode_latents, generate
 
 CONTEXT_FRAMES = 8     # fixed latents decoded on each side of the gap. Matches the overlap SA3's chunked
@@ -33,8 +33,6 @@ CONTEXT_FRAMES = 8     # fixed latents decoded on each side of the gap. Matches 
                        # against the full decode
 GUIDED_STEPS = 7       # the first 7 of the 8 steps. The last step's output is the result, so it isn't nudged
 XI = 0.03              # middle of the proposal's {0.01, 0.03, 0.1}
-DELTA_DB = 6.0         # threshold = context median - DELTA_DB. Placeholder until it's tuned on validation pairs.
-                       # On the pilot clip, B2 has 14 to 27 of 48 gap windows below this
 
 
 def nudge_gap(denoised, context_latents, keep_mask, loss_fn, xi):
@@ -126,7 +124,7 @@ def guided_generate(clip, clip_path, prompt, seed, sigma=0.85, xi=XI, delta_db=D
     Returns SA3's (2, n) float32 output cut to the clip's length, SA3's timings dict, and the per-step
     guidance log.
     """
-    threshold_db = loudness_threshold(clip, delta_db)
+    threshold_db = loudness_threshold(clip.audio, clip.gap_start, clip.gap_end, delta_db)
     step_log = []
     sampler = make_guided_sampler(lambda gap_audio: loudness_loss(gap_audio, threshold_db),
                                   xi, guided_steps, step_log)
