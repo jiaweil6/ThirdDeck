@@ -1,0 +1,2 @@
+clip_id,song_a,song_b,a_cue_out_sec,b_cue_in_sec,bpm_a,bpm_b,prompt
+pilot,data/pilot/song1.mp3,data/pilot/song2.mp3,153,22,106.7,90.5,

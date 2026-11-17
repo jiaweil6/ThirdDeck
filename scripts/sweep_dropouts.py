@@ -117,8 +117,9 @@ def inpaint(clip, clip_path, gap_start, gap_end, prompt, seed, sigma):
 
     With sigma = 1.0 the gap starts from pure noise. With sigma < 1 the clip is also
     passed as the a2a init, so sampling starts from latents * (1 - sigma) + noise * sigma,
-    i.e. from a noised version of the crossfade (Levy et al. 2023). Either way SA3
-    pastes the clip's latents back outside the gap at every step.
+    i.e. from a noised version of the crossfade (Levy et al. 2023). Either way the model
+    sees the context through SA3's inpainting conditioning, and SA3 pastes the clip's
+    context latents back after the last step.
 
     clip_path must be `clip` saved as a wav, since run_generation reads audio from disk.
     Returns a (2, len(clip)) float32 array.
