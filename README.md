@@ -25,10 +25,10 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
   - `features/`: beat, key, loudness, structure (need torch versions for the losses)
   - `guidance/`: stage 1, guided sampling. Loudness loss so far (`losses.py`, `sampler.py`)
   - `training/`: stage 2, LoRA on djmix
-  - `baselines/`: B0 tempo-matched crossfade with a bass swap (`b0.py`), B1 DJtransGAN. B2 and A0 are just
-    SA3 settings, see their scripts
   - `eval/`: FAD etc.
-- `scripts/`: one script per method, plus checks and scoring
+- `scripts/`: one file per baseline with everything it does (`run_b0.py`, `run_b2.py`, `run_a0.py`), our method
+  (`run_stage1.py`, its guidance is in `thirddeck/guidance/` because +beat and +key will share it), plus checks
+  and scoring
 - `configs/`: clip lists
 - `notebooks/`
 - `tests/`
@@ -72,7 +72,7 @@ Each script's header says what it saves. The folder layout is in `thirddeck/batc
 
 ## Notes
 
-Put code in `thirddeck/` and import it from scripts and notebooks.
+Code that more than one method uses goes in `thirddeck/`. Code only one method uses stays in that method's script, so each method is one file.
 
 Clear notebook outputs before committing, the embedded audio makes them huge.
 

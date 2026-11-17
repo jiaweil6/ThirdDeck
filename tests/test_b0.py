@@ -1,4 +1,4 @@
-# Tests for thirddeck/baselines/b0.py on synthetic songs, where we know where every kick and tone is.
+# Tests for B0 (scripts/run_b0.py) on synthetic songs, where we know where every kick and tone is.
 # No SA3 needed, but the rubberband command line tool has to be installed. Run from the repo root:
 #   python -m pytest tests
 
@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_DIR))
-from thirddeck.baselines.b0 import (  # noqa: E402
+sys.path[:0] = [str(REPO_DIR), str(REPO_DIR / "scripts")]
+from run_b0 import (  # noqa: E402
     ONSET_HOP, TAPER_BEATS, beat_lag, beats_elapsed, mix_b0, split_bands, time_at_beat, warp)
 from thirddeck.data.clips import SAMPLE_RATE, build_clip  # noqa: E402
 
