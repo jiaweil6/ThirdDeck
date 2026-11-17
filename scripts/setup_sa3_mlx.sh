@@ -3,9 +3,10 @@
 # Run from anywhere, paths are relative to the repo root.
 #
 # 1. Clones Stable Audio 3 at a pinned commit into external/stable-audio-3 (gitignored)
-# 2. Creates .venv (Python 3.11) at the repo root with the MLX runtime, Jupyter kernel and matplotlib
+# 2. Creates .venv (Python 3.11) at the repo root with SA3's MLX requirements and ours (requirements.txt)
 # 3. Registers the "Python (sa3-mlx)" Jupyter kernel
 # 4. Downloads the Medium weights (~6.4 GB, into ~/.cache/huggingface)
+# Needs uv and ffmpeg. Warns if the rubberband tool is missing (only B0 needs it).
 #
 # Safe to re-run: finished steps are skipped.
 set -euo pipefail
@@ -20,6 +21,8 @@ if [[ "$(uname -s)/$(uname -m)" != "Darwin/arm64" ]]; then
     exit 1
 fi
 command -v uv >/dev/null || { echo "error: uv not found. Install it with: brew install uv" >&2; exit 1; }
+command -v ffmpeg >/dev/null || { echo "error: ffmpeg not found. Install it with: brew install ffmpeg" >&2; exit 1; }
+command -v rubberband >/dev/null || echo "warning: rubberband not found, B0 won't run. Install it with: brew install rubberband" >&2
 
 echo "→ Stable Audio 3 repo at $SA3_DIR (commit ${SA3_COMMIT:0:7})"
 if [[ ! -d "$SA3_DIR/.git" ]]; then
@@ -34,7 +37,7 @@ fi
 
 echo "→ Python environment at $ROOT/.venv"
 [[ -x "$PY" ]] || uv venv -q --python 3.11 "$ROOT/.venv"
-uv pip install -q --python "$PY" -r "$SA3_DIR/optimized/mlx/requirements.txt" ipykernel matplotlib
+uv pip install -q --python "$PY" -r "$SA3_DIR/optimized/mlx/requirements.txt" -r "$ROOT/requirements.txt"
 
 echo "→ Jupyter kernel 'Python (sa3-mlx)'"
 "$PY" -m ipykernel install --user --name sa3-mlx --display-name "Python (sa3-mlx)" >/dev/null

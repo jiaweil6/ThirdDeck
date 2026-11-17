@@ -2,17 +2,33 @@
 
 10-423 final project. Generating DJ transitions between two songs with Stable Audio 3.
 
+## Baselines
+
+Every method gets the same clips: 12 s of song A, a 32-beat transition G, then 12 s of song B (`build_clip` in `thirddeck/data/clips.py`). It only fills G. Outside G both songs play untouched at their own tempo, so outputs from different methods line up sample for sample and get scored the same way. Each baseline tests one claim:
+
+| | What it does | Tests whether | Tempo inside G | Script | Status |
+|---|---|---|---|---|---|
+| B0 | Tempo-matched crossfade with a bass swap, roughly what streaming apps do. No ML | making new audio beats mixing the existing audio | both songs warped onto one ramp from A's BPM to B's | `run_b0.py` | runs |
+| B1 | DJtransGAN (Chen et al. 2022), pretrained, our closest prior work. Learns EQ and fader curves to mix the two songs | generating beats GAN-learned mixing | B time-stretched and pitch-shifted to A, as its authors do | | not started |
+| B2 | Our main baseline, Levy et al. 2023's transition recipe on SA3: G starts as 15% crossfade and 85% noise and gets regenerated, with no extra losses | our losses help (Stage 1 is B2 plus guidance) | up to SA3, the gap is sized for a ramp from A's BPM to B's | `run_b2.py` | runs |
+| A0 | B2 started from pure noise, i.e. plain SA3 inpainting | starting from the crossfade helps. In the pilot, 7 of 16 A0 runs had at least 0.5 s of silence, 2 of 16 B2 runs | same as B2 | `run_a0.py` | runs |
+
+Our method adds to B2 one piece at a time, and the results report each step: B2, +loud, +beat, +key, +LoRA. +loud runs (`run_stage1.py`), the rest come next. One last ablation stretches B to A's tempo before building the clip, so G holds one tempo, to test whether a tempo ramp inside G sounds better than stretching B.
+
 ## Layout
 
 - `thirddeck/`: shared code
-  - `sa3.py`: our wrapper around SA3 Medium's MLX pipeline, every method generates through it
-  - `data/`: clip building (`clips.py`), Jamendo/djmix loaders, pair selection
+  - `audio.py`: reading and writing audio, no SA3 needed
+  - `batch.py`: the batch loop every method runs through, and the output folder layout
+  - `sa3.py`: our wrapper around SA3 Medium's MLX pipeline, every SA3 method generates through it
+  - `data/`: clip building and clip lists (`clips.py`), Jamendo/djmix loaders, pair selection
   - `features/`: beat, key, loudness, structure (need torch versions for the losses)
   - `guidance/`: stage 1, guided sampling. Loudness loss so far (`losses.py`, `sampler.py`)
   - `training/`: stage 2, LoRA on djmix
-  - `baselines/`: B0 crossfade, B1 DJtransGAN. B2 and A0 are just SA3 settings, see `scripts/run_b2_a0.py`
+  - `baselines/`: B0 tempo-matched crossfade with a bass swap (`b0.py`), B1 DJtransGAN. B2 and A0 are just
+    SA3 settings, see their scripts
   - `eval/`: FAD etc.
-- `scripts/`: preprocessing, generation, eval
+- `scripts/`: one script per method, plus checks and scoring
 - `configs/`: clip lists
 - `notebooks/`
 - `tests/`
@@ -27,19 +43,32 @@ Apple Silicon Mac only for now, SA3 Medium's PyTorch model needs FlashAttention 
 scripts/setup_sa3_mlx.sh
 ```
 
-Clones SA3 at a pinned commit into `external/` (gitignored), makes `.venv`, registers the "Python (sa3-mlx)" Jupyter kernel and downloads the Medium weights (~6.4 GB).
+Clones SA3 at a pinned commit into `external/` (gitignored), makes `.venv` with SA3's MLX requirements and ours (`requirements.txt`), registers the "Python (sa3-mlx)" Jupyter kernel and downloads the Medium weights (~6.4 GB). It needs uv and ffmpeg first, and B0 needs the `rubberband` command line tool (version 3 or later): `brew install uv ffmpeg rubberband`.
+
+Add a package to `requirements.txt` when our code starts importing it, and rerun the setup script.
 
 ## Running
 
-All from the repo root with `.venv/bin/python`:
+All from the repo root with `.venv/bin/python`. Give every method the same clip list, seeds and `--out` so their outputs line up clip for clip:
 
-- `scripts/run_b2_a0.py configs/pilot_clips.csv --seeds 0 1 2`: B2 and A0 baselines
-- `scripts/run_stage1.py configs/pilot_clips.csv --seeds 0 1 2`: B2 vs B2+loud (Stage 1, loudness loss only)
-- `scripts/check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
-- `scripts/sweep_dropouts.py`: the seed sweep from the pilot
-- `python -m pytest tests`: clip builder tests, no SA3 needed
+```
+.venv/bin/python scripts/run_b0.py configs/pilot_clips.csv --out outputs/pilot
+.venv/bin/python scripts/run_b2.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
+.venv/bin/python scripts/run_a0.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
+.venv/bin/python scripts/run_stage1.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
+.venv/bin/python scripts/score_loudness.py outputs/pilot
+```
 
-Each script's header says what it saves. Results go to `outputs/`. Clip lists are csv files, the format is in `read_clip_list` in `thirddeck/data/clips.py`.
+- `run_b0.py`: B0, tempo-matched crossfade with a bass swap, only inside the transition. No randomness, so one seed. Doesn't need SA3
+- `run_b2.py`: B2, Levy et al.'s recipe on SA3
+- `run_a0.py`: A0, B2 from pure noise
+- `run_stage1.py`: B2+loud, Stage 1 with the loudness loss
+- `score_loudness.py`: scores every method in a folder with the same loudness loss
+- `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
+- `sweep_dropouts.py`: the seed sweep from the pilot
+- `.venv/bin/python -m pytest tests`: clip, audio and B0 tests, no SA3 needed
+
+Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method (B0, B1, ...), write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
 
 ## Notes
 

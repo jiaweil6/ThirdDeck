@@ -1,0 +1,14 @@
+# Python packages ThirdDeck's own code uses. SA3's MLX code has its own list
+# (external/stable-audio-3/optimized/mlx/requirements.txt), and scripts/setup_sa3_mlx.sh installs both into .venv.
+# Lower bounds are the versions we've run with.
+#
+# Not from pip, install with Homebrew:
+#   ffmpeg       reads mp3s and other formats (thirddeck/audio.py) and writes the sweep's mp3s   brew install ffmpeg
+#   rubberband   B0's time warp, version 3 or later for the R3 engine                            brew install rubberband
+#   uv           only for scripts/setup_sa3_mlx.sh                                               brew install uv
+
+numpy>=2.3          # everything
+mlx>=0.32           # thirddeck/sa3.py, thirddeck/guidance, check_mlx_grad.py. Apple Silicon only
+matplotlib>=3.11    # notebook spectrograms
+ipykernel>=7        # the notebook's "Python (sa3-mlx)" kernel
+pytest>=9           # tests/
