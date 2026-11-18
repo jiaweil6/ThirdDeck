@@ -9,7 +9,7 @@ Every method gets the same clips: 12 s of song A, a 32-beat transition G, then 1
 | | What it does | Tests whether | Tempo inside G | Script | Status |
 |---|---|---|---|---|---|
 | B0 | Tempo-matched crossfade with a bass swap, roughly what streaming apps do. No ML | making new audio beats mixing the existing audio | both songs warped onto one ramp from A's BPM to B's | `run_b0.py` | runs |
-| B1 | DJtransGAN (Chen et al. 2022), pretrained, our closest prior work. Learns EQ and fader curves to mix the two songs | generating beats GAN-learned mixing | B time-stretched and pitch-shifted to A, as its authors do | | not started |
+| B1 | DJtransGAN (Chen et al. 2022), the authors' pretrained generator, our closest prior work. Learns EQ and fader curves to mix the two songs | generating beats GAN-learned mixing | all of B time-stretched to A's tempo, as its authors do. No pitch shift | `run_b1.py` | runs |
 | B2 | Our main baseline, Levy et al. 2023's transition recipe on SA3: G starts as 15% crossfade and 85% noise and gets regenerated, with no extra losses | our losses help (Stage 1 is B2 plus guidance) | up to SA3, the gap is sized for a ramp from A's BPM to B's | `run_b2.py` | runs |
 | A0 | B2 started from pure noise, i.e. plain SA3 inpainting | starting from the crossfade helps. In the pilot, 7 of 16 A0 runs had at least 0.5 s of silence, 2 of 16 B2 runs | same as B2 | `run_a0.py` | runs |
 
@@ -26,7 +26,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
   - `guidance/`: stage 1, guided sampling. Loudness loss so far (`losses.py`, `sampler.py`)
   - `training/`: stage 2, LoRA on djmix
   - `eval/`: FAD etc.
-- `scripts/`: one file per baseline with everything it does (`run_b0.py`, `run_b2.py`, `run_a0.py`), our method
+- `scripts/`: one file per baseline with everything it does (`run_b0.py`, `run_b1.py`, `run_b2.py`, `run_a0.py`), our method
   (`run_stage1.py`, its guidance is in `thirddeck/guidance/` because +beat and +key will share it), plus checks
   and scoring
 - `configs/`: clip lists
@@ -47,12 +47,21 @@ Clones SA3 at a pinned commit into `external/` (gitignored), makes `.venv` with 
 
 Add a package to `requirements.txt` when our code starts importing it, and rerun the setup script.
 
+B1 (DJtransGAN) needs torch and madmom, so it gets its own venv, `.venv-b1`. CPU only:
+
+```
+scripts/setup_b1.sh
+```
+
+Clones DJtransGAN at a pinned commit into `external/DJtransGAN`, makes `.venv-b1` with `requirements-b1.txt` and downloads the authors' two pretrained generators (~140 MB each). Same tools as above.
+
 ## Running
 
-All from the repo root with `.venv/bin/python`. Give every method the same clip list, seeds and `--out` so their outputs line up clip for clip:
+All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. Give every method the same clip list, seeds and `--out` so their outputs line up clip for clip:
 
 ```
 .venv/bin/python scripts/run_b0.py configs/pilot_clips.csv --out outputs/pilot
+.venv-b1/bin/python scripts/run_b1.py configs/pilot_clips.csv --out outputs/pilot
 .venv/bin/python scripts/run_b2.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
 .venv/bin/python scripts/run_a0.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
 .venv/bin/python scripts/run_stage1.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
@@ -60,15 +69,16 @@ All from the repo root with `.venv/bin/python`. Give every method the same clip 
 ```
 
 - `run_b0.py`: B0, tempo-matched crossfade with a bass swap, only inside the transition. No randomness, so one seed. Doesn't need SA3
+- `run_b1.py`: B1, DJtransGAN's pretrained generator. No randomness either, so one seed. Saves its own context, mono and with B at A's tempo
 - `run_b2.py`: B2, Levy et al.'s recipe on SA3
 - `run_a0.py`: A0, B2 from pure noise
 - `run_stage1.py`: B2+loud, Stage 1 with the loudness loss
 - `score_loudness.py`: scores every method in a folder with the same loudness loss
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `sweep_dropouts.py`: the seed sweep from the pilot
-- `.venv/bin/python -m pytest tests`: clip, audio and B0 tests, no SA3 needed
+- `.venv/bin/python -m pytest tests`: clip, audio and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
 
-Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method (B0, B1, ...), write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
+Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method, write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
 
 ## Notes
 
