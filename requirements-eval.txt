@@ -1,0 +1,4 @@
+# Optional evaluation models. Install in a PyTorch environment; madmom is installed by scripts/setup_b1.sh.
+fadtk>=1.1.0,<2      # LAION-CLAP FAD-inf
+hear21passt          # Patchout/PaSST scene embeddings for realism precision
+essentia             # per-bar key estimation

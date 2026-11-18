@@ -74,11 +74,24 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `run_a0.py`: A0, B2 from pure noise
 - `run_stage1.py`: B2+loud, Stage 1 with the loudness loss
 - `score_loudness.py`: scores every method in a folder with the same loudness loss
+- `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `sweep_dropouts.py`: the seed sweep from the pilot
 - `.venv/bin/python -m pytest tests`: clip, audio and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
 
 Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method, write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
+
+## Evaluation
+
+Put held-out djmix transition gaps (G only, not the surrounding songs) in a reference directory. Install `requirements-eval.txt` in a PyTorch environment with madmom (the `.venv-b1` created by `scripts/setup_b1.sh` already has madmom), plus ffmpeg on `PATH`. Then run:
+
+```
+.venv-b1/bin/python scripts/evaluate.py outputs/pilot --reference data/djmix/test_g
+```
+
+The script slices each generated G from its method's `runs.csv`, then writes `evaluation_scores.csv` (one row per run), `evaluation_summary.csv` (one row per method) and `evaluation_settings.json` in the experiment directory. It computes dropout as a 10 ms RMS frame sequence with a 0.5 s contiguous run below -45 dBFS; beat F1 against the target pulse with a 70 ms tolerance; and Essentia key accuracy per 4/4 bar, switching the target from A to B at the midpoint. For key targets, optional `key_a` and `key_b` columns in the method's copied `clips.csv` can supply values such as `C major`; otherwise keys are estimated from the 12 s contexts. Realism is Kynkäänniemi precision (k=3) using PaSST scene embeddings, and FAD is fadtk FAD-inf with `clap-laion-music`. Standard 32-beat transitions use the A-to-B tempo ramp; B1 uses its recorded A tempo. Target beat phase is anchored at the start of G.
+
+Use the same held-out reference directory and settings for every method. `--fad-model clap-laion-audio` selects fadtk's general-audio LAION-CLAP variant instead of its music variant. The default realism score needs at least four reference transitions, and fadtk's FAD-inf extrapolation needs at least 500 generated LAION-CLAP embedding frames.
 
 ## Notes
 

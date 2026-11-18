@@ -8,6 +8,7 @@
 #   uv           only for scripts/setup_sa3_mlx.sh                                               brew install uv
 
 numpy>=2.3          # everything
+scipy>=1.13         # evaluation metrics and audio resampling
 mlx>=0.32           # thirddeck/sa3.py, thirddeck/guidance, check_mlx_grad.py. Apple Silicon only
 matplotlib>=3.11    # notebook spectrograms
 ipykernel>=7        # the notebook's "Python (sa3-mlx)" kernel
