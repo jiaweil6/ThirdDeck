@@ -73,7 +73,7 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `run_b2.py`: B2, Levy et al.'s recipe on SA3
 - `run_a0.py`: A0, B2 from pure noise
 - `run_stage1.py`: B2+loud, Stage 1 with the loudness loss. `--key` adds the key loss (B2+loud+key), which needs `key_a` and `key_b` in the clip list
-- `jamendo_download.py`: downloads 50 electronic MTG-Jamendo tracks with their checksums (Lehao). Standard library only
+- `jamendo_download.py`: downloads 50 electronic MTG-Jamendo tracks with their checksums (Justin). Standard library only
 - `make_labels.py`: song labels in the team doc's template from Lehao's `features.json`, adding beats, downbeats, a tempo from the beat grid and an edma key. Runs with `.venv-b1`
 - `create_song_pairs.py`: picks 5 pairs per tempo/key cell from `features.json` (Justin). Standard library only
 - `check_pairs.py`: checks Justin's pair list against the labels and replaces pairs that no longer fit their cell
