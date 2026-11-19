@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-# One-time setup for B1 (scripts/run_b1.py, DJtransGAN). CPU only, so it doesn't need Apple Silicon.
-# Run from anywhere, paths are relative to the repo root.
-#
-# 1. Clones DJtransGAN at a pinned commit into external/DJtransGAN (gitignored)
-# 2. Creates .venv-b1 (Python 3.11) at the repo root with requirements-b1.txt and madmom. Separate from the SA3
-#    venv, DJtransGAN needs torch
-# 3. Downloads the authors' two pretrained generators (~140 MB each, Google Drive) into external/DJtransGAN/pretrained
-#    and checks their hashes
-# Needs uv, ffmpeg and the rubberband command line tool: brew install uv ffmpeg rubberband
-#
-# Safe to re-run: finished steps are skipped.
+# One-time setup for B1 (scripts/run_b1.py). Clones DJtransGAN into external/, makes .venv-b1 and downloads the
+# pretrained weights (~280 MB). Needs uv, ffmpeg and rubberband. Safe to re-run.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,11 +27,11 @@ fi
 echo "→ Python environment at $ROOT/.venv-b1"
 [[ -x "$PY" ]] || uv venv -q --python 3.11 "$ROOT/.venv-b1"
 uv pip install -q --python "$PY" -r "$ROOT/requirements-b1.txt" cython "setuptools<70" wheel
-# madmom builds Cython extensions against the numpy that's already installed
+# madmom has to build against the numpy installed above
 uv pip install -q --python "$PY" --no-build-isolation "madmom @ git+https://github.com/CPJKU/madmom@$MADMOM_COMMIT"
 
 echo "→ Pretrained generators"
-cd "$DJ_DIR"   # download_pretrained saves to ./pretrained
+cd "$DJ_DIR"
 "$PY" -c "import warnings; warnings.filterwarnings('ignore'); from djtransgan.utils import download_pretrained; download_pretrained()" >/dev/null
 shasum -a 256 -c - <<'EOF'
 495987d70bd873fb94838b3af705be85d368a6639659f2ffcc2b05a9740e8fd2  pretrained/djtransgan_minmax.pt
