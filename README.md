@@ -28,7 +28,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
   - `eval/`: FAD etc.
 - `scripts/`: one file per baseline with everything it does (`run_b0.py`, `run_b1.py`, `run_b2.py`, `run_a0.py`), our method
   (`run_stage1.py`, its guidance is in `thirddeck/guidance/` because +beat and +key will share it), plus checks
-  and scoring
+  and scoring as well as scripts used to download and parse the datasets used in our experiments
 - `configs/`: clip lists
 - `notebooks/`
 - `tests/`
