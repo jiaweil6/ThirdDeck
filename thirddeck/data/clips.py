@@ -50,6 +50,20 @@ def gap_seconds(bpm_a, bpm_b, n_beats=GAP_BEATS):
     return n_beats * 60 / average_bpm
 
 
+def beats_elapsed(t, bpm_a, bpm_b, gap_sec):
+    """Beats played t seconds into G, when the tempo goes linearly from bpm_a to bpm_b over gap_sec."""
+    return (bpm_a * t + (bpm_b - bpm_a) * t ** 2 / (2 * gap_sec)) / 60
+
+
+def time_at_beat(beat, bpm_a, bpm_b, gap_sec):
+    """Inverse of beats_elapsed: seconds into G at which `beat` beats have been played."""
+    if abs(bpm_b - bpm_a) < 1e-9:
+        return 60 * beat / bpm_a
+    # solve (bpm_b - bpm_a) / (2 gap_sec) t^2 + bpm_a t - 60 beat = 0 for the positive root
+    slope = (bpm_b - bpm_a) / gap_sec
+    return (-bpm_a + np.sqrt(bpm_a ** 2 + 2 * slope * 60 * beat)) / slope
+
+
 @dataclass
 class TransitionClip:
     audio: np.ndarray   # (2, n) float32: A context, crossfaded gap, B context

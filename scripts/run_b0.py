@@ -37,7 +37,8 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
 from thirddeck.audio import load_audio, save_wav  # noqa: E402
 from thirddeck.batch import batch_args, run_method  # noqa: E402
-from thirddeck.data.clips import CONTEXT_SEC, GAP_BEATS, SAMPLE_RATE, build_clip, seconds_to_samples  # noqa: E402
+from thirddeck.data.clips import (  # noqa: E402
+    CONTEXT_SEC, GAP_BEATS, SAMPLE_RATE, beats_elapsed, build_clip, seconds_to_samples, time_at_beat)
 
 METHOD = "B0"
 INFO_COLUMNS = ["beat_lag_ms", "beat_correlation", "beat_shift", "bass_swap_sec"]
@@ -55,20 +56,6 @@ ROLL_SEC = 1.0              # audio warped on each side of G. Rubber Band's edge
                             # split's FFT wraps around there, both outside G
 ONSET_HOP = 256             # onset envelope resolution for the beat alignment, ~5.8 ms
 ONSET_FFT = 1024
-
-
-def beats_elapsed(t, bpm_a, bpm_b, gap_sec):
-    """Beats played t seconds into G, when the tempo goes linearly from bpm_a to bpm_b over gap_sec."""
-    return (bpm_a * t + (bpm_b - bpm_a) * t ** 2 / (2 * gap_sec)) / 60
-
-
-def time_at_beat(beat, bpm_a, bpm_b, gap_sec):
-    """Inverse of beats_elapsed: seconds into G at which `beat` beats have been played."""
-    if abs(bpm_b - bpm_a) < 1e-9:
-        return 60 * beat / bpm_a
-    # solve (bpm_b - bpm_a) / (2 gap_sec) t^2 + bpm_a t - 60 beat = 0 for the positive root
-    slope = (bpm_b - bpm_a) / gap_sec
-    return (-bpm_a + np.sqrt(bpm_a ** 2 + 2 * slope * 60 * beat)) / slope
 
 
 def warp(audio, source_frames, target_frames, out_len):
