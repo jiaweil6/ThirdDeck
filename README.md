@@ -72,17 +72,38 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `run_b1.py`: B1, DJtransGAN's pretrained generator. No randomness either, so one seed. Saves its own context, mono and with B at A's tempo
 - `run_b2.py`: B2, Levy et al.'s recipe on SA3
 - `run_a0.py`: A0, B2 from pure noise
-- `run_stage1.py`: B2+loud, Stage 1 with the loudness loss
+- `run_stage1.py`: B2+loud, Stage 1 with the loudness loss. `--key` adds the key loss (B2+loud+key), which needs `key_a` and `key_b` in the clip list
+- `jamendo_download.py`: downloads 50 electronic MTG-Jamendo tracks with their checksums (Lehao). Standard library only
 - `make_labels.py`: song labels in the team doc's template from Lehao's `features.json`, adding beats, downbeats, a tempo from the beat grid and an edma key. Runs with `.venv-b1`
+- `create_song_pairs.py`: picks 5 pairs per tempo/key cell from `features.json` (Justin). Standard library only
 - `check_pairs.py`: checks Justin's pair list against the labels and replaces pairs that no longer fit their cell
 - `make_clip_list.py`: turns a pair list and the song labels into a clip list, a full-mode and a party-mode clip per pair. Pair list format in its header
 - `score_loudness.py`: scores every method in a folder with the same loudness loss
+- `score_key.py`: scores every method in a folder with the same key loss, and the share of bars in the target key
 - `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `sweep_dropouts.py`: the seed sweep from the pilot
-- `.venv/bin/python -m pytest tests`: clip, audio, cue and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
+- `.venv/bin/python -m pytest tests`: clip, audio, cue, key loss, eval and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
 
 Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method, write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
+
+## Jamendo test set
+
+The test set is built in this order. Each step's output is the next one's input:
+
+```
+python3 scripts/jamendo_download.py --output data/jamendo
+.venv-b1/bin/python scripts/make_labels.py data/jamendo/features.json --audio data/jamendo
+python3 scripts/create_song_pairs.py data/jamendo/features.json --output-dir data/jamendo/results
+.venv/bin/python scripts/check_pairs.py data/jamendo/results/song_pairs.csv --out configs/jamendo_pairs.csv
+.venv/bin/python scripts/make_clip_list.py configs/jamendo_pairs.csv --out configs/jamendo_clips.csv
+```
+
+1. Download the tracks. The ones we use are also in Justin's Drive folder (MTGJamendo), so `gdown --folder <link> -O data/jamendo` gets the same files
+2. Label them. `features.json` comes from Lehao's label script; `make_labels.py` adds beats, downbeats, the tempo and an edma key, and writes `labels/songs/`
+3. Pick pairs, then check them against the labels. `check_pairs.py` swaps out pairs that no longer fit their cell and says why
+4. Make the clip list, two clips per pair
+5. Run every method on `configs/jamendo_clips.csv` with the same `--out`, as above, then score
 
 ## Evaluation
 
