@@ -1,29 +1,28 @@
-# Python packages for B1 (scripts/run_b1.py): DJtransGAN's inference code and ours. Its own venv, .venv-b1, since
-# DJtransGAN needs torch and madmom. scripts/setup_b1.sh installs these, then madmom from git (0.16.1 on PyPI doesn't
-# build on Python 3.10+).
-# DJtransGAN's requirements.txt is from 2021 (torch 1.9, CUDA, TensorFlow) and won't install on Python 3.11, so
-# these are pinned to the versions we've run it with.
+# Packages for B1 (scripts/run_b1.py) and the label script (scripts/make_labels.py), installed into .venv-b1 by scripts/setup_b1.sh along with madmom.
+# DJtransGAN's own list is from 2021 and won't install, so these are the versions we've run it with.
 #
 # Not from pip, install with Homebrew:
 #   ffmpeg       reads mp3s (thirddeck/audio.py)             brew install ffmpeg
 #   rubberband   pyrubberband calls it to stretch B          brew install rubberband
 
-torch==2.1.2                  # unpinned, openunmix pulls in the newest torch, which needs numpy 2
-torchaudio==2.1.2             # djtransgan/utils/utils.py uses its old backend API, which newer ones deprecate
-numpy==1.26.4                 # torch 2.1 is built against numpy 1
+torch==2.1.2                  # newer ones need numpy 2
+torchaudio==2.1.2             # DJtransGAN uses its old audio backend calls
+numpy==1.26.4
 scipy==1.13.1
 librosa==0.10.2.post1
 pyrubberband==0.4.0
-pyloudnorm==0.1.1             # the -12 LUFS normalization
+pyloudnorm==0.1.1
 soundfile>=0.12
-torchlibrosa==0.1.0           # the STFT the generator uses
-# DJtransGAN builds all three of its STFTs on import, so it needs these three even though it only uses torchlibrosa's
-nnAudio==0.2.2                # djtransgan/frontend/nnaudio.py uses the 0.2 API
+torchlibrosa==0.1.0
+# DJtransGAN imports all three of these on startup
+nnAudio==0.2.2
 openunmix==1.2.1
 asteroid-filterbanks==0.4.0
-acoustics==0.2.6              # djtransgan/dataset/noise.py imports it on import
-matplotlib>=3.8               # djtransgan/utils/visualize.py, on import
-ipython>=8                    # same
+acoustics==0.2.6              # also imported on startup, same for the two below
+matplotlib>=3.8
+ipython>=8
 joblib>=1.3
-gdown>=5                      # the pretrained weights are on Google Drive
+gdown>=5                      # downloads the weights
+essentia==2.1b6.dev1389       # keys, scripts/make_labels.py
+beat-this @ git+https://github.com/CPJKU/beat_this@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c   # beats, make_labels.py
 pytest>=8

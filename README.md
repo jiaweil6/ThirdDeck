@@ -21,7 +21,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
   - `audio.py`: reading and writing audio, no SA3 needed
   - `batch.py`: the batch loop every method runs through, and the output folder layout
   - `sa3.py`: our wrapper around SA3 Medium's MLX pipeline, every SA3 method generates through it
-  - `data/`: clip building and clip lists (`clips.py`), Jamendo/djmix loaders, pair selection
+  - `data/`: clip building and clip lists (`clips.py`), cue rules for both modes (`cues.py`), Jamendo/djmix loaders, pair selection
   - `features/`: beat, key, loudness, structure (need torch versions for the losses)
   - `guidance/`: stage 1, guided sampling. Loudness loss so far (`losses.py`, `sampler.py`)
   - `training/`: stage 2, LoRA on djmix
@@ -73,11 +73,14 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `run_b2.py`: B2, Levy et al.'s recipe on SA3
 - `run_a0.py`: A0, B2 from pure noise
 - `run_stage1.py`: B2+loud, Stage 1 with the loudness loss
+- `make_labels.py`: song labels in the team doc's template from Lehao's `features.json`, adding beats, downbeats, a tempo from the beat grid and an edma key. Runs with `.venv-b1`
+- `check_pairs.py`: checks Justin's pair list against the labels and replaces pairs that no longer fit their cell
+- `make_clip_list.py`: turns a pair list and the song labels into a clip list, a full-mode and a party-mode clip per pair. Pair list format in its header
 - `score_loudness.py`: scores every method in a folder with the same loudness loss
 - `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `sweep_dropouts.py`: the seed sweep from the pilot
-- `.venv/bin/python -m pytest tests`: clip, audio and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
+- `.venv/bin/python -m pytest tests`: clip, audio, cue and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
 
 Each script's header says what it saves. The folder layout is in `thirddeck/batch.py`, the clip list format in `read_clip_list` in `thirddeck/data/clips.py`. To add a method, write a `generate` function and pass it to `run_method`, like `scripts/run_b2.py` does.
 
