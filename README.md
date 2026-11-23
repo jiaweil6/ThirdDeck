@@ -33,7 +33,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
 - `notebooks/`
 - `tests/`
 - `docs/`: proposal, midway report, figures
-- `data/`, `outputs/`: local only, gitignored
+- `data/`, `outputs/`: local only, gitignored. `outputs/mlx/<experiment>` holds runs from the Mac, `outputs/cuda/<experiment>` the same experiments rerun on Delta. The run scripts refuse to mix the two in one folder
 
 ## Setup
 
@@ -66,11 +66,22 @@ scripts/setup_sa3_cuda.sh
 sbatch scripts/delta_job.sbatch scripts/check_cuda.py
 ```
 
-The setup installs torch 2.7.1 for CUDA 12.6, SA3, FlashAttention 2, ffmpeg, rubberband and `requirements-cuda.txt`, and downloads the weights. `check_cuda.py` checks the decoder gradient, that B2 is repeatable and that Stage 1 at `--xi 0` gives B2. The run scripts pick the backend themselves (MLX on a Mac, torch elsewhere), or pass `--backend`. Run them as batch jobs:
+The setup installs torch 2.7.1 for CUDA 12.6, SA3, FlashAttention 2, ffmpeg, rubberband and `requirements-cuda.txt`, and downloads the weights. `check_cuda.py` checks the decoder gradient, that B2 is repeatable and that Stage 1 at `--xi 0` gives B2. The run scripts pick the backend themselves (MLX on a Mac, torch elsewhere), or pass `--backend`.
+
+Once the check passes, this reruns every SA3 experiment in `outputs/mlx` into `outputs/cuda`, same names and settings, as batch jobs. Add experiment names to submit only those:
 
 ```
-sbatch scripts/delta_job.sbatch scripts/run_b2.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/jamendo-cuda
-sbatch --time=12:00:00 scripts/delta_job.sbatch scripts/run_stage1.py configs/jamendo_clips.csv --key --seeds 0 1 2 --out outputs/jamendo-cuda
+scripts/replicate_cuda.sh
+```
+
+B0 and B1 don't use SA3, so they aren't rerun. To score on the Mac, copy the GPU runs back and put B0 and B1 next to them:
+
+```
+rsync -av <netid>@login.delta.ncsa.illinois.edu:/work/hdd/bjop/<netid>/thirddeck/outputs/cuda/ outputs/cuda/
+cp -R outputs/mlx/jamendo/B0 outputs/mlx/jamendo/B1 outputs/cuda/jamendo/
+.venv/bin/python scripts/score_loudness.py outputs/cuda/jamendo
+.venv/bin/python scripts/score_key.py outputs/cuda/jamendo
+.venv-b1/bin/python scripts/score_realism.py outputs/cuda/jamendo --reference data/djmix_ref/g32
 ```
 
 ## Running
@@ -78,12 +89,12 @@ sbatch --time=12:00:00 scripts/delta_job.sbatch scripts/run_stage1.py configs/ja
 All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. Give every method the same clip list, seeds and `--out` so their outputs line up clip for clip:
 
 ```
-.venv/bin/python scripts/run_b0.py configs/pilot_clips.csv --out outputs/pilot
-.venv-b1/bin/python scripts/run_b1.py configs/pilot_clips.csv --out outputs/pilot
-.venv/bin/python scripts/run_b2.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
-.venv/bin/python scripts/run_a0.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
-.venv/bin/python scripts/run_stage1.py configs/pilot_clips.csv --seeds 0 1 2 --out outputs/pilot
-.venv/bin/python scripts/score_loudness.py outputs/pilot
+.venv/bin/python scripts/run_b0.py configs/jamendo_clips.csv --out outputs/mlx/jamendo
+.venv-b1/bin/python scripts/run_b1.py configs/jamendo_clips.csv --out outputs/mlx/jamendo
+.venv/bin/python scripts/run_b2.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/mlx/jamendo
+.venv/bin/python scripts/run_a0.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/mlx/jamendo
+.venv/bin/python scripts/run_stage1.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/mlx/jamendo
+.venv/bin/python scripts/score_loudness.py outputs/mlx/jamendo
 ```
 
 - `run_b0.py`: B0, tempo-matched crossfade with a bass swap, only inside the transition. No randomness, so one seed. Doesn't need SA3
@@ -102,6 +113,8 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `score_realism.py`: realism score of every method in a folder against a folder of real transitions (PaSST, k = 3). Runs with `.venv-b1`, needs `hear21passt`
 - `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
+- `check_cuda.py`: the same for the CUDA backend, plus B2 repeatability and Stage 1 at `--xi 0` giving B2
+- `replicate_cuda.sh`, `delta_job.sbatch`: submit our runs as batch jobs on NCSA Delta
 - `sweep_dropouts.py`: the seed sweep from the pilot
 - `.venv/bin/python -m pytest tests`: clip, audio, cue, key loss, eval and B0 tests, no SA3 needed. With `.venv-b1` it also runs the B1 tests (~2 min)
 

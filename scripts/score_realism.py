@@ -1,7 +1,7 @@
 # Realism score of every method in an experiment folder against a folder of real DJ transitions, with the
 # evaluation pipeline's PaSST embeddings and realism_membership (thirddeck/eval). Only the gaps are scored, read
 # from each method's runs.csv. Needs .venv-b1 with hear21passt:
-#   .venv-b1/bin/python scripts/score_realism.py outputs/jamendo --reference data/djmix_ref/g32
+#   .venv-b1/bin/python scripts/score_realism.py outputs/mlx/jamendo --reference data/djmix_ref/g32
 # Saves <folder>/realism_scores.csv, one row per run: realistic is 1 if the gap falls inside the reference
 # manifold. The realism score of a method is the mean.
 

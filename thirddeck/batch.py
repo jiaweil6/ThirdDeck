@@ -14,6 +14,9 @@
 #   <method>/clips.csv               copy of the clip list
 # Running several methods with the same --out puts them side by side. Rerunning a method with the same --out
 # skips runs that already have a wav, so a stopped batch picks up where it left off.
+#
+# Experiments live in outputs/mlx/<name> (Mac) and outputs/cuda/<name> (GPU, SA3's torch backend). SA3 outputs
+# from the two backends differ sample for sample, so run_method refuses to mix them in one folder.
 
 import argparse
 import csv
@@ -36,7 +39,7 @@ def batch_args(description):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("clip_list", help="csv with one row per clip, format in thirddeck/data/clips.py")
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
-    parser.add_argument("--out", help="experiment folder, default outputs/<date-time>. Use the same one for "
+    parser.add_argument("--out", help="experiment folder, default outputs/<mlx or cuda>/<date-time>. Use the same one for "
                                       "methods you want to compare")
     return parser
 
@@ -49,6 +52,28 @@ def open_csv(path, columns):
     if is_new:
         writer.writeheader()
     return f, writer
+
+
+BACKEND_FOLDERS = {"mlx": "mlx", "torch": "cuda"}
+
+
+def sa3_backend(settings):
+    """Which SA3 backend a method ran on: "mlx", "torch", or None if it doesn't use SA3 (B0, B1)."""
+    if "backend" in settings:
+        return settings["backend"]
+    return "mlx" if "sa3_commit" in settings else None   # runs from before --backend were all MLX
+
+
+def check_one_backend(out_dir, backend):
+    """Refuse to add `backend` runs to an experiment folder that already has SA3 runs from the other backend."""
+    if backend is None:
+        return
+    for path in out_dir.glob("*/settings.json"):
+        with open(path) as f:
+            other = sa3_backend(json.load(f))
+        if other not in (None, backend):
+            raise ValueError(f"{out_dir} already has {other} runs ({path.parent.name}). MLX and CUDA outputs differ "
+                             f"sample for sample, so put {backend} runs in outputs/{BACKEND_FOLDERS[backend]}/.")
 
 
 def save_or_check_input(clip, clip_path):
@@ -83,10 +108,12 @@ def run_method(method, generate, args, settings, extra_columns=(), splice=True):
     args: the parsed batch_args. settings: the method's own settings, saved in settings.json.
     Returns the method's output folder.
     """
+    backend = sa3_backend(settings)
     if args.out:
         out_dir = Path(args.out)
     else:
-        out_dir = REPO_DIR / "outputs" / time.strftime("%Y%m%d-%H%M%S")
+        out_dir = REPO_DIR / "outputs" / BACKEND_FOLDERS.get(backend, "") / time.strftime("%Y%m%d-%H%M%S")
+    check_one_backend(out_dir, backend)
     method_dir = out_dir / method
     (out_dir / "inputs").mkdir(parents=True, exist_ok=True)
     method_dir.mkdir(exist_ok=True)

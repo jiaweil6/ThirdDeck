@@ -2,8 +2,9 @@
 # Runs one of our Python scripts as a batch job on an NCSA Delta A40 (the cheapest GPU, 48 GB).
 # Submit from the repo root on a Delta login node, with your env active (the job inherits it):
 #   sbatch scripts/delta_job.sbatch scripts/check_cuda.py
-#   sbatch scripts/delta_job.sbatch scripts/run_b2.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/jamendo-cuda
-#   sbatch --time=12:00:00 scripts/delta_job.sbatch scripts/run_stage1.py configs/jamendo_clips.csv --key --out outputs/jamendo-cuda
+#   sbatch scripts/delta_job.sbatch scripts/run_b2.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/cuda/jamendo
+#   sbatch --time=12:00:00 scripts/delta_job.sbatch scripts/run_stage1.py configs/jamendo_clips.csv --key --out outputs/cuda/jamendo
+# scripts/replicate_cuda.sh submits all our experiments this way.
 # Flags before the script name override the ones below. Output goes to outputs/slurm-<job id>.out.
 # Check with `squeue -u $USER`, cancel with `scancel <job id>`.
 #
