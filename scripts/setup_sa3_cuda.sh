@@ -34,7 +34,7 @@ if [[ "$(git -C "$SA3_DIR" rev-parse -q --verify HEAD || true)" != "$SA3_COMMIT"
 fi
 
 echo "→ torch 2.7.1 (CUDA 12.6) and SA3 into $CONDA_PREFIX"
-pip install -q torch==2.7.1 torchaudio==2.7.1 --index-url "$TORCH_INDEX"
+pip install -q torch==2.7.1 torchaudio==2.7.1 torchvision==0.22.1 --index-url "$TORCH_INDEX"   # torchvision only so an old one doesn't clash
 pip install -q -e "$SA3_DIR"
 pip install -q -r "$ROOT/requirements-cuda.txt"
 
@@ -45,7 +45,7 @@ pip install -q "$FLASH_WHEELS/flash_attn-2.6.3+cu126torch2.7-$PY_TAG-$PY_TAG-lin
 
 echo "→ ffmpeg and rubberband"
 command -v ffmpeg >/dev/null && command -v rubberband >/dev/null \
-    || conda install -q -y -p "$CONDA_PREFIX" -c conda-forge ffmpeg rubberband
+    || "${CONDA_EXE:-conda}" install -q -y -p "$CONDA_PREFIX" -c conda-forge ffmpeg rubberband   # conda is a shell function in zsh, scripts only see CONDA_EXE
 
 echo "→ Medium weights (first time: ~10 GB into ${HF_HOME:-~/.cache/huggingface})"
 python - <<'EOF'
