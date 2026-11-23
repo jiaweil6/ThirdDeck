@@ -1,0 +1,9 @@
+pair_id,track_a,track_b,cell,source
+val_tempo_near_key_near_01,track_0950100,track_0634500,tempo_near_key_near,"val, seed 7, no test tracks"
+val_tempo_near_key_near_02,track_0400000,track_0133100,tempo_near_key_near,"val, seed 7, no test tracks"
+val_tempo_near_key_far_01,track_1165500,track_0365700,tempo_near_key_far,"val, seed 7, no test tracks"
+val_tempo_near_key_far_02,track_0141800,track_1036200,tempo_near_key_far,"val, seed 7, no test tracks"
+val_tempo_far_key_near_01,track_0133100,track_0088000,tempo_far_key_near,"val, seed 7, no test tracks"
+val_tempo_far_key_near_02,track_1381000,track_0303800,tempo_far_key_near,"val, seed 7, no test tracks"
+val_tempo_far_key_far_01,track_0202200,track_0303800,tempo_far_key_far,"val, seed 7, no test tracks"
+val_tempo_far_key_far_02,track_0950100,track_0202200,tempo_far_key_far,"val, seed 7, no test tracks"

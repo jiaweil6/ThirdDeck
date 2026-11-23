@@ -21,7 +21,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
 from thirddeck.batch import batch_args, run_method  # noqa: E402
 from thirddeck.data.clips import DEFAULT_PROMPT  # noqa: E402
-from thirddeck.guidance.losses import BAR_BEATS, CHROMA_FFT, DELTA_DB, KAPPA, WINDOW_SEC  # noqa: E402
+from thirddeck.guidance.losses import BAR_BEATS, CHROMA_FFT, CHROMA_LOW_HZ, DELTA_DB, KAPPA, WINDOW_SEC  # noqa: E402
 from thirddeck.guidance.sampler import CONTEXT_FRAMES, GUIDED_STEPS, XI, guided_generate  # noqa: E402
 from thirddeck.sa3 import CFG, STEPS, TIMING_COLUMNS, sa3_commit, timing_columns  # noqa: E402
 
@@ -39,13 +39,21 @@ def main():
     parser.add_argument("--kappa", type=float, default=KAPPA, help="softmax temperature of the key loss")
     parser.add_argument("--key-schedule", choices=["step", "linear"], default="step",
                         help="switch keys at the middle bar, or fade between them")
+    parser.add_argument("--key-low-hz", type=float, default=CHROMA_LOW_HZ,
+                        help="lowest frequency the key loss's chroma uses. Pitch below ~100 Hz is coarse at this FFT size")
+    parser.add_argument("--key-smooth", action="store_true", help="smoother chroma for a denser key gradient")
+    parser.add_argument("--key-steps", type=int, nargs="+", help="guided steps the key loss applies at, default all")
+    parser.add_argument("--key-xi", type=float,
+                        help="give the key loss its own nudge with this step size, instead of adding it to loudness")
     args = parser.parse_args()
 
     def generate_stage1(clip, clip_path, row, seed):
         key = None
         if args.key:
             key = {"key_a": row["key_a"], "key_b": row["key_b"], "bpm_a": row["bpm_a"], "bpm_b": row["bpm_b"],
-                   "weight": args.key_weight, "kappa": args.kappa, "schedule": args.key_schedule}
+                   "weight": args.key_weight, "kappa": args.kappa, "schedule": args.key_schedule,
+                   "low_hz": args.key_low_hz, "smooth": args.key_smooth, "steps": args.key_steps,
+                   "xi": args.key_xi}
         audio, timings, step_log = guided_generate(clip, clip_path, row["prompt"], seed, sigma=SIGMA,
                                                    xi=args.xi, delta_db=args.delta_db, key=key)
         info = timing_columns(timings)
@@ -60,7 +68,8 @@ def main():
     if args.key:
         method += "+key"
         settings.update(key_weight=args.key_weight, kappa=args.kappa, key_schedule=args.key_schedule,
-                        bar_beats=BAR_BEATS, chroma_fft=CHROMA_FFT)
+                        key_low_hz=args.key_low_hz, key_smooth=args.key_smooth, key_steps=args.key_steps,
+                        key_xi=args.key_xi, bar_beats=BAR_BEATS, chroma_fft=CHROMA_FFT)
     run_method(method, generate_stage1, args, settings, extra_columns=TIMING_COLUMNS + ["guidance_seconds"])
 
 

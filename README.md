@@ -80,6 +80,8 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `make_clip_list.py`: turns a pair list and the song labels into a clip list, a full-mode and a party-mode clip per pair. Pair list format in its header
 - `score_loudness.py`: scores every method in a folder with the same loudness loss
 - `score_key.py`: scores every method in a folder with the same key loss, and the share of bars in the target key
+- `crop_reference.py`: crops real DJ transitions to the 32 beats around their middle, for the realism reference set. Runs with `.venv-b1`
+- `score_realism.py`: realism score of every method in a folder against a folder of real transitions (PaSST, k = 3). Runs with `.venv-b1`, needs `hear21passt`
 - `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `sweep_dropouts.py`: the seed sweep from the pilot

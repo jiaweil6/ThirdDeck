@@ -105,11 +105,12 @@ def envelope_weights():
     return weights
 
 
-def hpcp_frames(magnitude):
+def hpcp_frames(magnitude, low_hz=CHROMA_LOW_HZ, smooth=False):
     """Essentia's HPCP of each frame, from the magnitude spectrum (frames, bins) -> (frames, 12), C = 0.
 
     The 60 loudest spectral peaks get their frequency and height from a parabola through the peak, get whitened
     against the local envelope, and add to the pitch classes they and their harmonics' fundamentals fall in.
+    smooth caps each peak with tanh instead of at 1, so the loudest peaks still get a gradient.
     """
     xp = mx if isinstance(magnitude, mx.array) else np
     bin_hz = SAMPLE_RATE / CHROMA_FFT
@@ -121,7 +122,7 @@ def hpcp_frames(magnitude):
     mag = magnitude[:, :rows + 1]
     left, centre, right = mag[:, :rows - 1], mag[:, 1:rows], mag[:, 2:rows + 1]
     k = np.arange(1, rows, dtype=np.float32)
-    in_range = xp.array((k * bin_hz >= CHROMA_LOW_HZ) & (k * bin_hz <= CHROMA_HIGH_HZ))
+    in_range = xp.array((k * bin_hz >= low_hz) & (k * bin_hz <= CHROMA_HIGH_HZ))
     peak = (centre > left) & (centre >= right) & (centre >= 1e-4) & in_range
     candidates = xp.where(peak, centre, 0.0)
     loudest = xp.sort(candidates, axis=1)[:, -60:-59]   # Essentia keeps the 60 loudest peaks
@@ -135,7 +136,8 @@ def hpcp_frames(magnitude):
     height = 10 ** ((b - 0.25 * (a - c) * offset) / 20)
 
     ratio = height / envelope[:, 1:rows]
-    white = xp.minimum(ratio, 1.0) * 10 ** (-freq / 4000) * (ratio >= 10 ** (WHITENING_FLOOR_DB / 20))
+    capped = xp.tanh(ratio) if smooth else xp.minimum(ratio, 1.0)
+    white = capped * 10 ** (-freq / 4000) * (ratio >= 10 ** (WHITENING_FLOOR_DB / 20))
     energy = xp.where(peak, white * white, 0.0)
 
     pitch = 12 * xp.log2(xp.maximum(freq, 1.0) / 440.0) + 9   # A440 is pitch class 9
@@ -164,7 +166,7 @@ def bar_matrix(n_frames, gap_sec, bpm_a, bpm_b):
     return matrix / matrix.sum(axis=1, keepdims=True)
 
 
-def bar_chroma(gap_audio, bpm_a, bpm_b):
+def bar_chroma(gap_audio, bpm_a, bpm_b, low_hz=CHROMA_LOW_HZ, smooth=False):
     """Each bar's mean HPCP, the energy in each pitch class. (2, n) -> (S, 12)"""
     xp = mx if isinstance(gap_audio, mx.array) else np
     mono = gap_audio.mean(axis=0)
@@ -176,11 +178,11 @@ def bar_chroma(gap_audio, bpm_a, bpm_b):
     spectrum = xp.fft.rfft(frames, axis=-1)
     # scaled like Essentia's normalized window, so a full-scale sine peaks at about 1
     magnitude = xp.sqrt(xp.real(spectrum) ** 2 + xp.imag(spectrum) ** 2 + 1e-30) * (2 / window.sum())
-    chroma = hpcp_frames(magnitude)
+    chroma = hpcp_frames(magnitude, low_hz, smooth)
     return xp.array(bar_matrix(n_frames, mono.shape[0] / SAMPLE_RATE, bpm_a, bpm_b)) @ chroma
 
 
-def key_log_probs(chroma, kappa=KAPPA):
+def key_log_probs(chroma, kappa=KAPPA, threshold=True):
     """log q_s: each bar's correlation with the 24 templates, softmaxed at temperature kappa. -> (S, 24)"""
     xp = mx if isinstance(chroma, mx.array) else np
     templates = key_templates()
@@ -188,7 +190,8 @@ def key_log_probs(chroma, kappa=KAPPA):
     templates = templates / np.linalg.norm(templates, axis=1, keepdims=True)
     # Essentia's Key zeroes pitch classes under 0.2 of the loudest before correlating
     chroma = chroma / (chroma.max(axis=1, keepdims=True) + 1e-20)
-    chroma = chroma * (chroma >= 0.2)
+    if threshold:
+        chroma = chroma * (chroma >= 0.2)
     centred = chroma - chroma.mean(axis=1, keepdims=True)
     centred = centred / xp.sqrt(xp.sum(centred * centred, axis=1, keepdims=True) + 1e-20)
     logits = (centred @ xp.array(templates.T.astype(np.float32))) / kappa
@@ -205,8 +208,9 @@ def key_target(key_a, key_b, bars, schedule="step"):
     return ((1 - alpha)[:, None] * eye[key_index(key_a)] + alpha[:, None] * eye[key_index(key_b)]).astype(np.float32)
 
 
-def key_loss(gap_audio, target, bpm_a, bpm_b, kappa=KAPPA):
-    """Proposal eq. key: mean over bars of CE(target_s, q_s)."""
+def key_loss(gap_audio, target, bpm_a, bpm_b, kappa=KAPPA, low_hz=CHROMA_LOW_HZ, smooth=False):
+    """Proposal eq. key: mean over bars of CE(target_s, q_s). smooth uses the tanh cap and skips the 0.2
+    threshold, for a denser gradient; scoring should keep the default, which matches Essentia."""
     xp = mx if isinstance(gap_audio, mx.array) else np
-    log_q = key_log_probs(bar_chroma(gap_audio, bpm_a, bpm_b), kappa)
+    log_q = key_log_probs(bar_chroma(gap_audio, bpm_a, bpm_b, low_hz, smooth), kappa, threshold=not smooth)
     return xp.mean(-xp.sum(xp.array(target) * log_q, axis=1))
