@@ -4,14 +4,13 @@
 # Importing this puts SA3's MLX code on sys.path. SA3 lives in external/stable-audio-3 (gitignored),
 # cloned at a pinned commit by scripts/setup_sa3_mlx.sh. Needs Apple Silicon.
 
-import subprocess
 import sys
-from pathlib import Path
 
 import mlx.core as mx
 
-REPO_DIR = Path(__file__).resolve().parent.parent
-SA3_DIR = REPO_DIR / "external" / "stable-audio-3"
+from thirddeck.sa3_common import (  # noqa: F401  (re-exported for the scripts)
+    CFG, DECODER, SA3_DIR, STEPS, TIMING_COLUMNS, sa3_commit, timing_columns)
+
 MLX_DIR = SA3_DIR / "optimized" / "mlx"
 if not MLX_DIR.is_dir():
     raise ImportError(f"SA3 not found at {SA3_DIR}, run scripts/setup_sa3_mlx.sh")
@@ -22,31 +21,6 @@ from sa3_gradio import get_decoder, run_generation  # noqa: E402
 from models.defs.sa3_pipeline import patched_decode  # noqa: E402
 
 from thirddeck.data.clips import SAMPLE_RATE  # noqa: E402
-
-DECODER = "same-l"   # the decoder SA3 uses for Medium
-STEPS = 8            # released model is tuned for 8
-CFG = 1.0            # no classifier-free guidance, same as the pilot runs
-
-# SA3's own timings, as runs.csv columns, all in seconds:
-#   dit_load_seconds   loading the DiT. SA3 caches one DiT per clip length (the RoPE length is baked in
-#                      at load), so this is nonzero for every new clip length
-#   sample_seconds     the 8 sampling steps
-#   decode_seconds     latents -> audio
-TIMING_COLUMNS = ["dit_load_seconds", "sample_seconds", "decode_seconds"]
-
-
-def sa3_commit():
-    """Short hash of the SA3 checkout, saved with every run's settings."""
-    return subprocess.run(["git", "-C", str(SA3_DIR), "rev-parse", "--short", "HEAD"],
-                          capture_output=True, text=True).stdout.strip()
-
-
-def timing_columns(timings):
-    """SA3's timings dict (milliseconds) -> the TIMING_COLUMNS values in seconds."""
-    return {"dit_load_seconds": round(timings.get("dit_load_ms", 0) / 1000, 2),
-            "sample_seconds": round(timings.get("sample_ms", 0) / 1000, 2),
-            "decode_seconds": round(timings.get("decode_ms", 0) / 1000, 2)}
-
 
 def generate(clip, clip_path, prompt, seed, sigma, sampler=None):
     """Regenerate the gap of `clip` with SA3 Medium.

@@ -2,10 +2,15 @@
 # Each works on mx and np arrays, so the scoring scripts use exactly the loss the guidance used.
 #
 # Loudness and key so far. Beat This! is in torch, so the beat loss will compute dL/d(audio) in torch and
-# hand it to mx.vjp (see check 4 in scripts/check_mlx_grad.py).
+# hand it to mx.vjp (see check 4 in scripts/check_mlx_grad.py). The CUDA versions are in losses_torch.py.
 
-import mlx.core as mx
 import numpy as np
+
+try:
+    import mlx.core as mx
+except ImportError:   # no MLX off Apple Silicon. The numpy versions still work
+    class mx:
+        array = type(None)
 
 from thirddeck.data.clips import SAMPLE_RATE, beats_elapsed, time_at_beat
 

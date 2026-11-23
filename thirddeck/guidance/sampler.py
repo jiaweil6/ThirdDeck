@@ -24,22 +24,19 @@ import time
 import mlx.core as mx
 import numpy as np
 
-from thirddeck.data.clips import SAMPLE_RATE, SAMPLES_PER_LATENT
-from thirddeck.guidance.losses import (
-    CHROMA_LOW_HZ, DELTA_DB, key_loss, key_target, loudness_loss, loudness_threshold, n_bars)
+from thirddeck.data.clips import SAMPLES_PER_LATENT
+from thirddeck.guidance import losses
+from thirddeck.guidance.guides import CONTEXT_FRAMES, GUIDED_STEPS, XI, make_guides  # noqa: F401
+from thirddeck.guidance.losses import DELTA_DB
 from thirddeck.sa3 import decode_latents, generate
-
-CONTEXT_FRAMES = 8     # fixed latents decoded on each side of the gap. Matches the overlap SA3's chunked
-                       # decode uses for same-l; scripts/check_mlx_grad.py checks the gap-only decode
-                       # against the full decode
-GUIDED_STEPS = 7       # the first 7 of the 8 steps. The last step's output is the result, so it isn't nudged
-XI = 0.03              # middle of the proposal's {0.01, 0.03, 0.1}
 
 
 def nudge_gap(denoised, context_latents, keep_mask, loss_fn, xi):
     """One guidance step on the gap of `denoised` (1, 256, T).
 
     keep_mask is SA3's (1, 1, T) inpainting mask, 1 = keep, 0 = generate. loss_fn returns (loss, parts).
+    If loss_fn.external is set (the beat loss), it takes numpy audio and returns (loss, parts, dL/d(audio)),
+    and mx.vjp takes that gradient back through the decoder.
     Returns the nudged `denoised` (same dtype) and the parts of the loss before the nudge.
     """
     keep = np.array(keep_mask[0, 0])
@@ -53,13 +50,20 @@ def nudge_gap(denoised, context_latents, keep_mask, loss_fn, xi):
     right = context_latents[..., gap_end:gap_end + CONTEXT_FRAMES].astype(mx.float32)
     gap = denoised[..., gap_start:gap_end].astype(mx.float32)
 
-    def gap_loss(gap_latents):
+    def decode_gap(gap_latents):
         window = mx.concatenate([left, gap_latents, right], axis=-1)
         audio = decode_latents(window)
         start = CONTEXT_FRAMES * SAMPLES_PER_LATENT
-        return loss_fn(audio[:, start:start + n_gap_samples])
+        return audio[:, start:start + n_gap_samples]
 
-    (loss, parts), grad = mx.value_and_grad(gap_loss)(gap)
+    if getattr(loss_fn, "external", False):
+        # decodes twice: once for the audio, once inside vjp
+        audio = decode_gap(gap)
+        mx.eval(audio)
+        loss, parts, audio_grad = loss_fn(np.array(audio))
+        _, (grad,) = mx.vjp(decode_gap, [gap], [mx.array(audio_grad.astype(np.float32))])
+    else:
+        (loss, parts), grad = mx.value_and_grad(lambda g: loss_fn(decode_gap(g)))(gap)
     grad_norm = mx.sqrt(mx.sum(grad * grad))
     mx.eval(loss, parts, grad_norm)
     parts = {name: round(float(value), 4) for name, value in parts.items()}
@@ -127,50 +131,22 @@ def make_guided_sampler(guides, guided_steps, step_log, log_columns):
 
 
 def guided_generate(clip, clip_path, prompt, seed, sigma=0.85, xi=XI, delta_db=DELTA_DB,
-                    guided_steps=GUIDED_STEPS, key=None):
+                    guided_steps=GUIDED_STEPS, key=None, beat=None):
     """B2 plus loudness guidance: thirddeck.sa3.generate() with the guided sampler swapped in.
 
     key adds the key loss: a dict with key_a, key_b, bpm_a, bpm_b, weight (lambda_3), kappa, schedule and,
     optionally, low_hz (the lowest frequency its chroma uses), smooth (the smoother chroma), steps (which guided
     steps it applies at, default all) and xi (its own step size, nudged separately from loudness; default None
     adds it to the loudness loss with weight).
+    beat adds the beat loss, always as its own nudge: a dict with bpm_a, bpm_b, xi and, optionally, phase_sec
+    (beat 0 relative to the start of G, see thirddeck/guidance/beat.py), width_sec (the target pulse width) and
+    steps (default all).
     xi = 0 still computes every gradient but doesn't move anything, so it should give B2 back exactly.
     Returns SA3's (2, n) float32 output cut to the clip's length, SA3's timings dict, and the per-step
     guidance log.
     """
-    threshold_db = loudness_threshold(clip.audio, clip.gap_start, clip.gap_end, delta_db)
-    if key is not None:
-        gap_sec = (clip.gap_end - clip.gap_start) / SAMPLE_RATE
-        bars = n_bars(gap_sec, key["bpm_a"], key["bpm_b"])
-        target = key_target(key["key_a"], key["key_b"], bars, key["schedule"])
-
-    def loud_only(gap_audio):
-        loud = loudness_loss(gap_audio, threshold_db)
-        return loud, {"loud_db": loud}
-
-    def key_ce(gap_audio):
-        return key_loss(gap_audio, target, key["bpm_a"], key["bpm_b"], key["kappa"],
-                        key.get("low_hz", CHROMA_LOW_HZ), key.get("smooth", False))
-
-    def loud_and_key(gap_audio):
-        loud, ce = loudness_loss(gap_audio, threshold_db), key_ce(gap_audio)
-        return loud + key["weight"] * ce, {"loud_db": loud, "key": ce}
-
-    def key_only(gap_audio):
-        ce = key_ce(gap_audio)
-        return ce, {"key": ce}
-
-    def key_on(step):
-        return key is not None and (key.get("steps") is None or step in key["steps"])
-
-    if key is None:
-        guides = [(lambda step: loud_only, xi)]
-    elif key.get("xi") is None:
-        guides = [(lambda step: loud_and_key if key_on(step) else loud_only, xi)]
-    else:
-        guides = [(lambda step: loud_only, xi), (lambda step: key_only if key_on(step) else None, key["xi"])]
-
+    guides, log_columns = make_guides(clip, xi, delta_db, key, losses, beat)
     step_log = []
-    sampler = make_guided_sampler(guides, guided_steps, step_log, ["loud_db"] + (["key"] if key else []))
+    sampler = make_guided_sampler(guides, guided_steps, step_log, log_columns)
     audio, timings = generate(clip, clip_path, prompt, seed, sigma, sampler=sampler)
     return audio, timings, step_log

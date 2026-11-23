@@ -13,3 +13,6 @@ mlx>=0.32           # thirddeck/sa3.py, thirddeck/guidance, check_mlx_grad.py. A
 matplotlib>=3.11    # notebook spectrograms
 ipykernel>=7        # the notebook's "Python (sa3-mlx)" kernel
 pytest>=9           # tests/
+torch>=2.15         # the beat loss (thirddeck/guidance/beat.py), only with run_stage1.py --beat
+torchaudio>=2.11    # its differentiable resampler and mel spectrogram
+beat-this @ git+https://github.com/CPJKU/beat_this@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c   # same commit as requirements-b1.txt

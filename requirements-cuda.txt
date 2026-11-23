@@ -1,0 +1,11 @@
+# Python packages ThirdDeck's own code needs on a CUDA machine. torch and SA3's own packages are installed by
+# scripts/setup_sa3_cuda.sh, which installs this too. ffmpeg and rubberband come from conda-forge there.
+
+numpy>=2.2      # everything
+scipy>=1.13     # evaluation metrics and audio resampling
+matplotlib>=3.9 # notebook spectrograms
+pytest>=8       # tests/
+beat-this @ git+https://github.com/CPJKU/beat_this@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c   # beat loss, same commit as requirements-b1.txt
+einops                  # the next three are Beat This!'s own imports
+rotary-embedding-torch
+soxr

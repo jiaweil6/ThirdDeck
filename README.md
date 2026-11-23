@@ -20,7 +20,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
 - `thirddeck/`: shared code
   - `audio.py`: reading and writing audio, no SA3 needed
   - `batch.py`: the batch loop every method runs through, and the output folder layout
-  - `sa3.py`: our wrapper around SA3 Medium's MLX pipeline, every SA3 method generates through it
+  - `sa3.py`: our wrapper around SA3 Medium's MLX pipeline, every SA3 method generates through it. `sa3_torch.py` is the same for CUDA, `sa3_common.py` has what both share
   - `data/`: clip building and clip lists (`clips.py`), cue rules for both modes (`cues.py`), Jamendo/djmix loaders, pair selection
   - `features/`: beat, key, loudness, structure (need torch versions for the losses)
   - `guidance/`: stage 1, guided sampling. Loudness loss so far (`losses.py`, `sampler.py`)
@@ -37,7 +37,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
 
 ## Setup
 
-Apple Silicon Mac only for now, SA3 Medium's PyTorch model needs FlashAttention 2 (NVIDIA), so we use the MLX port.
+SA3 runs two ways: the MLX port on an Apple Silicon Mac, or SA3's PyTorch model on an NVIDIA GPU (see "On a GPU (NCSA Delta)" below). On a Mac:
 
 ```
 scripts/setup_sa3_mlx.sh
@@ -54,6 +54,24 @@ scripts/setup_b1.sh
 ```
 
 Clones DJtransGAN at a pinned commit into `external/DJtransGAN`, makes `.venv-b1` with `requirements-b1.txt` and downloads the authors' two pretrained generators (~140 MB each). Same tools as above.
+
+### On a GPU (NCSA Delta)
+
+`thirddeck/sa3_torch.py` and `thirddeck/guidance/sampler_torch.py` do the same as `sa3.py` and `sampler.py` with SA3's PyTorch model. They follow the MLX pipeline step by step (clip-length latents, schedule, a2a start, inpainting mask, paste-back), not SA3's own `generate()`. The losses are in `losses_torch.py`, and `tests/test_losses_torch.py` checks they match the numpy and MLX ones. Outputs differ from the Mac runs sample for sample (torch's random numbers, one-pass decode), so rerun B2, A0 and Stage 1 on the GPU rather than mixing them with Mac runs.
+
+First accept the terms of [stabilityai/stable-audio-3-medium](https://huggingface.co/stabilityai/stable-audio-3-medium) on Hugging Face and run `hf auth login`. Then, on a Delta login node with your conda env active:
+
+```
+scripts/setup_sa3_cuda.sh
+sbatch scripts/delta_job.sbatch scripts/check_cuda.py
+```
+
+The setup installs torch 2.7.1 for CUDA 12.6, SA3, FlashAttention 2, ffmpeg, rubberband and `requirements-cuda.txt`, and downloads the weights. `check_cuda.py` checks the decoder gradient, that B2 is repeatable and that Stage 1 at `--xi 0` gives B2. The run scripts pick the backend themselves (MLX on a Mac, torch elsewhere), or pass `--backend`. Run them as batch jobs:
+
+```
+sbatch scripts/delta_job.sbatch scripts/run_b2.py configs/jamendo_clips.csv --seeds 0 1 2 --out outputs/jamendo-cuda
+sbatch --time=12:00:00 scripts/delta_job.sbatch scripts/run_stage1.py configs/jamendo_clips.csv --key --seeds 0 1 2 --out outputs/jamendo-cuda
+```
 
 ## Running
 
