@@ -22,6 +22,7 @@ from thirddeck.sa3_common import (  # noqa: F401  (re-exported for the scripts)
 
 try:
     from stable_audio_3 import StableAudioModel
+    from stable_audio_3.model_configs import all_models
 except ImportError as e:
     raise ImportError("SA3 isn't installed, run scripts/setup_sa3_cuda.sh") from e
 
@@ -50,12 +51,24 @@ def prepare_decoder(pretransform):
         inner.enable_grad = True
 
 
+def read_through(path, chunk_bytes=64 << 20):
+    """Read a file once, front to back, so it's in the page cache. SA3 memory-maps its weights and pages them in
+    a few KB at a time, which takes over 20 minutes on Delta's network storage (/work/hdd). One sequential
+    read first makes that fast."""
+    with open(path, "rb") as f:
+        while f.read(chunk_bytes):
+            pass
+
+
 def load_model():
     """SA3 Medium on the GPU, loaded once. Returns (model, seconds it took, 0 if it was already loaded)."""
     global _model
     if _model is not None:
         return _model, 0.0
     start = time.perf_counter()
+    _, weights_path = all_models["medium"].resolve()
+    read_through(weights_path)
+    print(f"read the weights in {time.perf_counter() - start:.0f} s", flush=True)
     model = StableAudioModel.from_pretrained("medium", device=DEVICE, model_half=True).model
     prepare_decoder(model.pretransform)
     _model = model
