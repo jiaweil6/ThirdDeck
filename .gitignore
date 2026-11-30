@@ -19,6 +19,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .venv-b1/
+.venv-fad/
 .ipynb_checkpoints/
 .DS_Store
 .vscode/

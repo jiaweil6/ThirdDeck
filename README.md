@@ -111,6 +111,7 @@ All from the repo root with `.venv/bin/python`, B1 with `.venv-b1/bin/python`. G
 - `score_key.py`: scores every method in a folder with the same key loss, and the share of bars in the target key
 - `crop_reference.py`: crops real DJ transitions to the 32 beats around their middle, for the realism reference set. Runs with `.venv-b1`
 - `score_realism.py`: realism score of every method in a folder against a folder of real transitions (PaSST, k = 3). Runs with `.venv-b1`, needs `hear21passt`
+- `score_fad.py`: FAD-inf of every method in a folder against a folder of real transitions (fadtk, LAION-CLAP music), gaps only. Runs with its own `.venv-fad` (fadtk would upgrade `.venv-b1`'s torch), setup in the script header
 - `evaluate.py`: scores gap-only dropout, beat F-measure, key accuracy, PaSST realism precision and LAION-CLAP FAD-inf
 - `check_mlx_grad.py`: checks gradients go through SA3's MLX decoder, and times it
 - `check_cuda.py`: the same for the CUDA backend, plus B2 repeatability and Stage 1 at `--xi 0` giving B2
