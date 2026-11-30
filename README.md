@@ -66,7 +66,7 @@ scripts/setup_sa3_cuda.sh
 sbatch scripts/delta_job.sbatch scripts/check_cuda.py
 ```
 
-The setup installs torch 2.7.1 for CUDA 12.6, SA3, FlashAttention 2, ffmpeg, rubberband and `requirements-cuda.txt`, and downloads the weights. `check_cuda.py` checks the decoder gradient, that B2 is repeatable and that Stage 1 at `--xi 0` gives B2. The run scripts pick the backend themselves (MLX on a Mac, torch elsewhere), or pass `--backend`.
+The setup installs torch 2.7.1 for CUDA 12.6, SA3, FlashAttention 2, ffmpeg, rubberband and `requirements-cuda.txt` (on DeltaAI's ARM nodes: CUDA 12.8, no FlashAttention, no rubberband, so run B0 elsewhere), and downloads the weights. `check_cuda.py` checks the decoder gradient, that B2 is repeatable and that Stage 1 at `--xi 0` gives B2. The run scripts pick the backend themselves (MLX on a Mac, torch elsewhere), or pass `--backend`.
 
 Once the check passes, this reruns every SA3 experiment in `outputs/mlx` into `outputs/cuda`, same names and settings, as batch jobs. Add experiment names to submit only those:
 

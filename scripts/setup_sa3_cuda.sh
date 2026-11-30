@@ -48,9 +48,15 @@ else
     echo "→ skipping FlashAttention 2 (no $ARCH wheel), SA3 will use PyTorch attention (slower, same results)"
 fi
 
-echo "→ ffmpeg and rubberband"
-command -v ffmpeg >/dev/null && command -v rubberband >/dev/null \
-    || "${CONDA_EXE:-conda}" install -q -y -p "$CONDA_PREFIX" -c conda-forge ffmpeg rubberband   # conda is a shell function in zsh, scripts only see CONDA_EXE
+if [[ "$ARCH" == "aarch64" ]]; then
+    # conda-forge has no ARM rubberband, and only B0 needs it
+    echo "→ ffmpeg (skipping rubberband: no aarch64 build, run B0 on Delta or the Mac)"
+    command -v ffmpeg >/dev/null || "${CONDA_EXE:-conda}" install -q -y -p "$CONDA_PREFIX" -c conda-forge ffmpeg
+else
+    echo "→ ffmpeg and rubberband"
+    command -v ffmpeg >/dev/null && command -v rubberband >/dev/null \
+        || "${CONDA_EXE:-conda}" install -q -y -p "$CONDA_PREFIX" -c conda-forge ffmpeg rubberband   # conda is a shell function in zsh, scripts only see CONDA_EXE
+fi
 
 echo "→ Medium weights (first time: ~10 GB into ${HF_HOME:-~/.cache/huggingface})"
 python - <<'EOF'
