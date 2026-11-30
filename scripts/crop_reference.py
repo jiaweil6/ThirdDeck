@@ -1,6 +1,6 @@
 # Crops each real DJ transition to the 32 beats around its middle, so the realism reference set has the same
 # length as our gaps. Clips shorter than 32 beats are kept whole. Tempo comes from Beat This! (as in make_labels.py).
-# Needs .venv-b1:
+# Needs Beat This! (.venv-b1, or the Delta env from setup_sa3_cuda.sh):
 #   .venv-b1/bin/python scripts/crop_reference.py data/djmix_ref/raw --out data/djmix_ref/g32
 # Writes the cropped wavs and crops.csv: file, bpm, steady_beat, seconds kept, whether it was cropped.
 

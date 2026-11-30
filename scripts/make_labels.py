@@ -17,7 +17,6 @@ sys.path.insert(0, str(REPO_DIR))
 from thirddeck.audio import load_audio  # noqa: E402
 
 warnings.filterwarnings("ignore")
-import essentia.standard as es  # noqa: E402
 from beat_this.inference import File2Beats  # noqa: E402
 
 
@@ -40,6 +39,8 @@ def main():
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+
+    import essentia.standard as es  # here so crop_reference.py can import this file without Essentia
 
     beat_tracker = File2Beats(checkpoint_path="final0", device="cpu", dbn=False)
     key_extractor = es.KeyExtractor(profileType="edma", sampleRate=44100)
