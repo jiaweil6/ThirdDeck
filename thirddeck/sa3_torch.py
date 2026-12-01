@@ -31,6 +31,7 @@ DTYPE = torch.float16     # the DiT's dtype, same as MLX. The decoder runs in fl
 ANCHOR_LOGSNR, LOGSNR_END = -6.2, 2.0   # SA3's sampling schedule, see logsnr_schedule
 
 _model = None
+LORA = None   # Stage 2 LoRA checkpoint to load with the model, set by sa3_common.use_lora
 
 
 def prepare_decoder(pretransform):
@@ -69,7 +70,10 @@ def load_model():
     _, weights_path = all_models["medium"].resolve()
     read_through(weights_path)
     print(f"read the weights in {time.perf_counter() - start:.0f} s", flush=True)
-    model = StableAudioModel.from_pretrained("medium", device=DEVICE, model_half=True).model
+    sa3 = StableAudioModel.from_pretrained("medium", device=DEVICE, model_half=True)
+    if LORA:
+        sa3.load_lora([LORA])   # trained on medium-base; SA3's docs say it applies to the post-trained medium
+    model = sa3.model
     prepare_decoder(model.pretransform)
     _model = model
     return model, time.perf_counter() - start

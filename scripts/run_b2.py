@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO_DIR))
 from thirddeck.batch import batch_args, run_method  # noqa: E402
 from thirddeck.data.clips import DEFAULT_PROMPT  # noqa: E402
 from thirddeck.sa3_common import (  # noqa: E402
-    CFG, STEPS, TIMING_COLUMNS, add_backend_arg, load_backend, sa3_commit, timing_columns)
+    CFG, STEPS, TIMING_COLUMNS, add_backend_arg, add_lora_arg, load_backend, sa3_commit, timing_columns, use_lora)
 
 METHOD = "B2"
 SIGMA = 0.85   # starting noise level, Levy et al.'s k
@@ -26,16 +26,22 @@ SIGMA = 0.85   # starting noise level, Levy et al.'s k
 def main():
     parser = batch_args("Run B2 on a list of clips.")
     add_backend_arg(parser)
+    add_lora_arg(parser)
+    parser.add_argument("--init", help="method folder (e.g. outputs/mlx/jamendo/B0) whose <clip_id>_s0.wav starts the "
+                                       "gap instead of the plain crossfade; it must match the clip outside the gap")
     args = parser.parse_args()
     sa3 = load_backend(args.backend)
+    method = METHOD + (f"+{Path(args.init).name}init" if args.init else "") + use_lora(args)
 
     def generate_b2(clip, clip_path, row, seed):
+        if args.init:   # SA3 only reads the audio from this path; splice puts the original context back
+            clip_path = Path(args.init) / f"{row['clip_id']}_s0.wav"
         audio, timings = sa3.generate(clip, clip_path, row["prompt"], seed, SIGMA)
         return audio, timing_columns(timings)
 
     settings = {"sigma": SIGMA, "steps": STEPS, "cfg": CFG, "default_prompt": DEFAULT_PROMPT,
-                "sa3_commit": sa3_commit(), "backend": args.backend}
-    run_method(METHOD, generate_b2, args, settings, extra_columns=TIMING_COLUMNS)
+                "sa3_commit": sa3_commit(), "backend": args.backend, "lora": args.lora, "init": args.init}
+    run_method(method, generate_b2, args, settings, extra_columns=TIMING_COLUMNS)
 
 
 if __name__ == "__main__":

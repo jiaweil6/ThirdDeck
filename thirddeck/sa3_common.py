@@ -36,6 +36,20 @@ def add_backend_arg(parser):
                         help="mlx (Apple Silicon) or torch (CUDA). Default: mlx on a Mac, torch elsewhere")
 
 
+def add_lora_arg(parser):
+    parser.add_argument("--lora", help="Stage 2 LoRA checkpoint (.ckpt) to sample with, torch backend only")
+
+
+def use_lora(args):
+    """Have the torch backend load args.lora. Returns the method name suffix, "" without a LoRA."""
+    if not args.lora:
+        return ""
+    if args.backend != "torch":
+        raise SystemExit("--lora needs --backend torch")
+    load_backend("torch").LORA = args.lora
+    return "+LoRA"
+
+
 def sa3_commit():
     """Short hash of the SA3 checkout, saved with every run's settings."""
     return subprocess.run(["git", "-C", str(SA3_DIR), "rev-parse", "--short", "HEAD"],

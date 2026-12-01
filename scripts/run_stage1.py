@@ -27,7 +27,8 @@ from thirddeck.batch import batch_args, run_method  # noqa: E402
 from thirddeck.data.clips import DEFAULT_PROMPT  # noqa: E402
 from thirddeck.guidance.guides import CONTEXT_FRAMES, GUIDED_STEPS, XI  # noqa: E402
 from thirddeck.guidance.losses import BAR_BEATS, CHROMA_FFT, CHROMA_LOW_HZ, DELTA_DB, KAPPA, WINDOW_SEC  # noqa: E402
-from thirddeck.sa3_common import CFG, STEPS, TIMING_COLUMNS, add_backend_arg, sa3_commit, timing_columns  # noqa: E402
+from thirddeck.sa3_common import (  # noqa: E402
+    CFG, STEPS, TIMING_COLUMNS, add_backend_arg, add_lora_arg, sa3_commit, timing_columns, use_lora)
 
 SAMPLERS = {"mlx": "thirddeck.guidance.sampler", "torch": "thirddeck.guidance.sampler_torch"}
 
@@ -58,6 +59,7 @@ def main():
     parser.add_argument("--beat-anchor", choices=["cue", "gap"], default="cue",
                         help="put beat 0 on A's cue-out downbeat, or at the start of G as the beat F1 metric does")
     add_backend_arg(parser)
+    add_lora_arg(parser)
     args = parser.parse_args()
     guided_generate = importlib.import_module(SAMPLERS[args.backend]).guided_generate
     if args.beat:
@@ -86,7 +88,8 @@ def main():
 
     settings = {"sigma": SIGMA, "xi": args.xi, "delta_db": args.delta_db, "guided_steps": GUIDED_STEPS,
                 "loudness_window_sec": WINDOW_SEC, "context_frames": CONTEXT_FRAMES, "steps": STEPS,
-                "cfg": CFG, "default_prompt": DEFAULT_PROMPT, "sa3_commit": sa3_commit(), "backend": args.backend}
+                "cfg": CFG, "default_prompt": DEFAULT_PROMPT, "sa3_commit": sa3_commit(), "backend": args.backend,
+                "lora": args.lora}
     method = "B2+loud"
     if args.key:
         method += "+key"
@@ -98,6 +101,7 @@ def main():
         settings.update(beat_xi=args.beat_xi, beat_steps=args.beat_steps, beat_width_sec=args.beat_width,
                         beat_anchor=args.beat_anchor, beat_context_sec=beat_module.CONTEXT_SEC,
                         beat_checkpoint="final0")
+    method += use_lora(args)
     run_method(method, generate_stage1, args, settings, extra_columns=TIMING_COLUMNS + ["guidance_seconds"])
 
 
