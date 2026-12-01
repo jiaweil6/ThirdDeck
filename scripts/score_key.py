@@ -38,14 +38,17 @@ def main():
         for run in runs:
             clip = clips[run["clip_id"]]
             gap = load_audio(folder / run["wav"])[:, int(run["gap_start"]):int(run["gap_end"])]
-            bars = n_bars(gap.shape[1] / SAMPLE_RATE, clip["bpm_a"], clip["bpm_b"])
+            bpm_a, bpm_b = clip["bpm_a"], clip["bpm_b"]
+            if run.get("bpm_a_madmom"):   # B1 plays the whole gap at its own tempo, as in eval/pipeline.py
+                bpm_a = bpm_b = float(run["bpm_a_madmom"])
+            bars = n_bars(gap.shape[1] / SAMPLE_RATE, bpm_a, bpm_b)
             target = key_target(clip["key_a"], clip["key_b"], bars, args.schedule)
-            log_q = key_log_probs(bar_chroma(gap, clip["bpm_a"], clip["bpm_b"]), args.kappa)
+            log_q = key_log_probs(bar_chroma(gap, bpm_a, bpm_b), args.kappa)
             scores.append({
                 "method": method,
                 "clip_id": run["clip_id"],
                 "seed": run["seed"],
-                "key_loss": round(float(key_loss(gap, target, clip["bpm_a"], clip["bpm_b"], args.kappa)), 4),
+                "key_loss": round(float(key_loss(gap, target, bpm_a, bpm_b, args.kappa)), 4),
                 "bars_on_target": round(float(np.mean(log_q.argmax(axis=1) == target.argmax(axis=1))), 3),
             })
 

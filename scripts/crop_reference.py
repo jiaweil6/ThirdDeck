@@ -32,6 +32,8 @@ def main():
         audio = load_audio(path)
         beats, _ = beat_tracker(str(path))
         bpm, steady = grid_bpm(beats) if len(beats) > 2 else (float("nan"), 0.0)
+        if bpm > 200:   # Beat This! counted eighth notes on 7 of the 300 refs (230-280 BPM)
+            bpm /= 2
         keep = int(GAP_BEATS * 60 / bpm * SAMPLE_RATE) if np.isfinite(bpm) else audio.shape[1]
         cropped = keep < audio.shape[1]
         if cropped:

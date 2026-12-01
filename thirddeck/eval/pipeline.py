@@ -80,8 +80,9 @@ def _read_method(method_dir, experiment_dir):
             constant_bpm = True
         n_beats = int(settings.get("gap_beats", 32))
         gap_sec = (end - start) / SAMPLE_RATE
-        expected_beats = bpm_a * gap_sec / 60 if constant_bpm else (bpm_a + bpm_b) * gap_sec / 120
-        if abs(expected_beats - n_beats) > 0.25:
+        # B1 snaps its own cues to downbeats, so its gap isn't exactly n_beats long; only check our clips
+        expected_beats = (bpm_a + bpm_b) * gap_sec / 120
+        if not constant_bpm and abs(expected_beats - n_beats) > 0.25:
             raise ValueError(
                 f"{audio_path} gap spans about {expected_beats:.2f} target beats, expected {n_beats}; "
                 "check the run gap and tempo metadata"
@@ -303,6 +304,7 @@ def evaluate(experiment_dir, reference_dir, fad_model="clap-laion-music", neighb
                     gap.shape[1] / SAMPLE_RATE, metadata["bpm_a"], metadata["bpm_b"], metadata["n_beats"],
                     constant_bpm=metadata["constant_bpm"],
                 )
+                target_beats = target_beats[target_beats < gap.shape[1] / SAMPLE_RATE]   # B1 gaps can be short
                 beat_score = beat_f_measure(predicted_beats, target_beats, beat_tolerance_ms / 1000)
                 cache_key = (method, run["clip_id"])
                 if cache_key not in key_cache:

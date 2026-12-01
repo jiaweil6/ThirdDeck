@@ -46,7 +46,12 @@ def batch_args(description):
 
 def open_csv(path, columns):
     """csv.DictWriter that appends to path, writing the header only if the file is new."""
-    is_new = not path.exists()
+    is_new = not path.exists() or path.stat().st_size == 0
+    if not is_new:
+        with open(path, newline="") as f:
+            header = next(csv.reader(f))
+        if header != list(columns):
+            raise ValueError(f"{path} has columns {header}, this run writes {list(columns)}. Use a new --out.")
     f = open(path, "a", newline="")
     writer = csv.DictWriter(f, fieldnames=columns)
     if is_new:
@@ -122,7 +127,15 @@ def run_method(method, generate, args, settings, extra_columns=(), splice=True):
     all_settings = {"method": method, "clip_list": str(args.clip_list), "seeds": args.seeds,
                     "context_sec": CONTEXT_SEC, "gap_beats": GAP_BEATS, "splice_original_context": splice,
                     **settings}
-    with open(method_dir / "settings.json", "w") as f:
+    settings_path = method_dir / "settings.json"
+    if settings_path.exists():
+        # a rerun skips finished wavs, so they must have been made with these settings
+        old = json.loads(settings_path.read_text())
+        new = json.loads(json.dumps(all_settings))
+        changed = sorted(k for k in old.keys() & new.keys() - {"seeds", "clip_list"} if old[k] != new[k])
+        if changed:
+            raise ValueError(f"{method_dir} was run with different {', '.join(changed)}. Use a new --out.")
+    with open(settings_path, "w") as f:
         json.dump(all_settings, f, indent=2)
 
     runs_file, runs_writer = open_csv(method_dir / "runs.csv", RUN_COLUMNS + list(extra_columns) + ["wav"])

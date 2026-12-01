@@ -110,3 +110,22 @@ def test_evaluate_slices_gap_and_writes_method_summary(tmp_path, monkeypatch):
     assert summary[0]["fad_inf"] == 0.25
     assert (experiment / "evaluation_scores.csv").exists()
     assert (experiment / "evaluation_summary.csv").exists()
+
+
+def test_read_method_accepts_b1_gaps_but_checks_ours(tmp_path):
+    # B1 snaps its cues to downbeats, so at its own 115.4 BPM a 16 s gap is 30.8 beats, not 32
+    method_dir = tmp_path / "B1"
+    method_dir.mkdir()
+    (method_dir / "clips.csv").write_text("clip_id,bpm_a,bpm_b\nclip,120,128\n", encoding="utf-8")
+    (method_dir / "runs.csv").write_text(
+        f"clip_id,seed,gap_start,gap_end,bpm_a_madmom,wav\nclip,0,0,{16 * SAMPLE_RATE},115.4,B1/run.wav\n",
+        encoding="utf-8",
+    )
+    [item] = pipeline._read_method(method_dir, tmp_path)
+    assert item["constant_bpm"] and item["bpm_a"] == item["bpm_b"] == 115.4
+
+    # the same gap without a B1 tempo is 33 beats on the 120 -> 128 ramp, so our own clips still get rejected
+    (method_dir / "runs.csv").write_text(
+        f"clip_id,seed,gap_start,gap_end,wav\nclip,0,0,{16 * SAMPLE_RATE},B1/run.wav\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="target beats"):
+        pipeline._read_method(method_dir, tmp_path)

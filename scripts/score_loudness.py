@@ -4,6 +4,7 @@
 # Each output's threshold comes from its own context (the audio around its gap), minus --delta-db, the same rule
 # the guidance uses. For every method so far that context is the original audio spliced back in, so it's the same
 # for all of them; a method saved with splice=False would get its own. Use the --delta-db the guided run used.
+# Unlike the loss, the score adds one last window that ends at the gap's end, so a dropout right before B counts.
 #
 # Run from the repo root with the venv from scripts/setup_sa3_mlx.sh (needs MLX, not SA3):
 #   .venv/bin/python scripts/score_loudness.py outputs/pilot
@@ -23,7 +24,8 @@ import numpy as np
 REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
 from thirddeck.audio import load_audio  # noqa: E402
-from thirddeck.guidance.losses import DELTA_DB, loudness_db, loudness_loss, loudness_threshold  # noqa: E402
+from thirddeck.data.clips import SAMPLE_RATE  # noqa: E402
+from thirddeck.guidance.losses import DELTA_DB, WINDOW_SEC, loudness_db, loudness_threshold  # noqa: E402
 
 SCORE_COLUMNS = ["method", "clip_id", "seed", "loud_loss_db", "windows_below", "gap_level_db"]
 
@@ -51,12 +53,16 @@ def main():
             threshold_db = loudness_threshold(audio, gap_start, gap_end, args.delta_db)
             gap = audio[:, gap_start:gap_end]
             context = np.concatenate([audio[:, :gap_start], audio[:, gap_end:]], axis=1)
+            windows = loudness_db(gap)
+            window_len = int(WINDOW_SEC * SAMPLE_RATE)
+            if gap.shape[1] % window_len:
+                windows = np.append(windows, loudness_db(gap[:, -window_len:]))
             scores.append({
                 "method": method,
                 "clip_id": run["clip_id"],
                 "seed": run["seed"],
-                "loud_loss_db": round(float(loudness_loss(gap, threshold_db)), 4),
-                "windows_below": int(np.sum(loudness_db(gap) < threshold_db)),
+                "loud_loss_db": round(float(np.mean(np.maximum(threshold_db - windows, 0.0))), 4),
+                "windows_below": int(np.sum(windows < threshold_db)),
                 "gap_level_db": round(float(rms_db(gap) - rms_db(context)), 2),
             })
 
