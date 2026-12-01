@@ -34,6 +34,7 @@ Our method adds to B2 one piece at a time, and the results report each step: B2,
 - `tests/`
 - `docs/`: proposal, midway report, figures
 - `data/`, `outputs/`: local only, gitignored. `outputs/mlx/<experiment>` holds runs from the Mac, `outputs/cuda/<experiment>` the same experiments rerun on Delta. The run scripts refuse to mix the two in one folder
+- `results/`: score CSVs copied out of `outputs/` so they're in git, e.g. `results/stage1/jamendo_mlx`
 
 ## Setup
 
