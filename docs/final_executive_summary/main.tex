@@ -1,0 +1,238 @@
+\documentclass[twocolumn,11pt]{article}
+\usepackage{10x23project}
+\usepackage{booktabs,tabularx} % added by David
+
+% Begin Document
+\begin{document}
+
+% Title
+\title{ThirdDeck: Steering a Music Diffusion Model to Mix Like a DJ}
+\author{Jiawei Liu, Justin Wang, Lehao Zhu\\
+\texttt{\{jiaweil6, justinw7, lehaoz\}@andrew.cmu.edu}\\
+10-x23 Generative AI Course Project Final Executive Summary}
+\date{November 20, 2026}
+\maketitle
+
+\linenumbers
+
+\section{Introduction}
+When a DJ moves from one song to the next, both songs play together for a short stretch, often 32 beats~\citep{kim2020djmix}, while the DJ lines up the drums, keeps the chords from clashing and carries the energy across. Apple Music's AutoMix and Spotify's Mix automate this with beat matching and crossfades. But like a DJ with two decks, they can only blend what the two songs already contain, so songs that do not fit can sound harsh together.
+
+We propose ThirdDeck, which adds a third deck: a generative model that plays new music between the two songs. We treat this transition $G$ as audio inpainting between two different songs, using Stable Audio 3 Medium (SA3)~\citep{stableaudio3}, and steer it in two stages. Stage~1 is training-free: it guides sampling with differentiable losses for loudness, beats and key~\citep{levy2023}. Stage~2 fine-tunes a LoRA~\citep{hu2022lora} on real DJ transitions~\citep{kim2020djmix}, masked so the loss covers only the transition. On MTG-Jamendo pairs~\citep{bogdanov2019mtg} grouped by tempo and key distance, we compare against a crossfade, DJtransGAN~\citep{chen2022djtransgan} and Levy-style regeneration~\citep{levy2023} with objective metrics and a listening test, and we will replicate the DJ-mix analysis of \citet{kim2020djmix}. We hypothesize that guidance makes transitions more realistic and more preferred, with gains that grow as the songs become more distant. Since the proposal, we widened the tempo-near threshold from 5\% to 10\%, gave each loss its own guidance step, and now report FAD against 300 held-out real transitions.
+
+
+\section{Dataset / Task}
+\label{sec:task}
+
+\paragraph{Task.}
+Given about 12\,s of song A before its cue-out point, 12\,s of song B after its cue-in point and an optional text prompt, the system fills a 32-beat transition $G$ between them. Both songs keep their tempos, so the tempo of $G$ ramps linearly from A's to B's. We test two cue modes: full-song mode joins A's outro to B after its intro, and party mode joins the end of A's loudest chorus to B's first chorus. Cues snap to downbeats and move when a method needs more audio, and every method gets the same pairs and cues.
+
+\paragraph{Data.}
+We use 50 full-length MTG-Jamendo tracks~\citep{bogdanov2019mtg} tagged exactly \texttt{genre---electronic}, the genre DJs mix and the genre of our real transitions. A script streams the dataset's official audio archives, keeps the first 50 such tracks and checks each against its published SHA256 checksum. Beats, downbeats and tempo come from Beat This!~\citep{foscarin2024beatthis}, keys from Essentia~\citep{essentia}, and sections with their loudness from All-In-One~\citep{kim2023allinone}. Tempo is the mean of the beat intervals within 10\% of their median. We drop the 6 tracks where fewer than half of the intervals are, since their tempo is not steady. Real transitions come from the djmix dataset~\citep{kim2020djmix}: 46,614 transitions from 4,420 mixes, split by mix. 24 transitions from 5 mixes are our realism reference, up to 3 from each of 100 held-out mixes (including those 5) our FAD reference, and Stage~2 trains on the other 4,320 mixes. % TODO Lehao: one clause on how the mixes are downloaded
+
+\paragraph{Pairs.}
+Pairs fill a $2\times2$ grid of tempo and key distance. For tempos $b_A$ and $b_B$, the tempo gap is $100\,(\max(b_A,b_B)/\min(b_A,b_B)-1)$ percent, and gaps up to 10\% are near. The proposal used 5\%, but with 44 steady tracks that leaves 35 candidate pairs in the near-near cell; 10\% doubles it to 75, which leaves room for validation pairs that share no song with the test pairs. Key distance is the shortest path on the Camelot wheel, where one step is a neighboring number or a switch to the relative major or minor. Distances of 0--1 are near, 3 or more are far, and 2 is left out. Each cell has 5 test pairs, 20 in all, which give 40 clips across the two modes.
+
+\paragraph{Metrics.}
+All metrics score $G$ alone. The \textbf{dropout rate} is the share of transitions with at least 0.5\,s of consecutive 10\,ms frames below $-45$\,dBFS. \textbf{Beat F1} is the one-to-one F-measure, with a 70\,ms tolerance, between madmom's beats~\citep{bock2016madmom} and the intended ramping pulse. \textbf{Key accuracy} is the share of $G$'s eight bars whose Essentia key, allowing enharmonic spellings, matches the target: A's key for the first four bars and B's for the last four. \textbf{Realism}~\citep{kynkaanniemi2019} is the share of transitions inside the $k$-nearest-neighbor manifold of real djmix transitions in PaSST embedding space. \textbf{FAD}$_\infty$~\citep{gui2024fad} is the Fr\'echet distance between Gaussians fit to LAION-CLAP~\citep{wu2023clap} music embeddings of a method's transitions and of the FAD reference, extrapolated to an infinite sample size so that methods with 40 and 120 runs compare fairly.
+
+\section{Related Work}
+
+Automatic DJ mixing picks transition points and blends tracks. \citet{kim2020djmix} align real DJ mixes with their source tracks and find that transitions often last 32 beats and that DJs rarely shift a song's key, which sets the length of $G$ and gives us Stage~2's training data and our replication target. DJtransGAN~\citep{chen2022djtransgan} learns differentiable equalizer and fader curves from DJ mixes with a GAN, and is our B1. Both can only rearrange audio the two songs already contain. Latent diffusion models such as AudioLDM~\citep{liu2023audioldm} and SA3~\citep{stableaudio3} can instead inpaint new audio between two contexts, but give no control over tempo, key or loudness where the songs meet.
+
+Guidance steers a frozen diffusion model while it samples. Classifier guidance follows the gradient of a classifier on the noisy sample~\citep{dhariwal2021diffusion}, while diffusion posterior sampling takes the gradient of a loss on the model's denoised estimate~\citep{chung2023dps}, so any differentiable loss on clean audio can steer it. \citet{levy2023} bring this to music production, regenerating partially noised 2.5\,s crossfades with reconstruction and classifier guidance. Their model is unreleased, so we follow their recipe on SA3 (B2) and add losses for loudness, key and beats. SA3 Medium is adversarially post-trained to sample in 8 steps~\citep{novack2025arc}, which keeps guided sampling cheap but leaves few steps for each gradient step to survive re-noising (Section~\ref{sec:approach}). DITTO, a costlier option we consider as an extension, optimizes the initial noise through the whole sampler~\citep{novack2024ditto}; DITTO-2 speeds it up 10--20 times with a distilled sampler~\citep{novack2024ditto2}. To learn from demonstrations, we fine-tune a LoRA~\citep{hu2022lora} on the transitions aligned by \citet{kim2020djmix}.
+
+For realism we use the score of \citet{kynkaanniemi2019}, as \citet{levy2023} did. Since FAD depends strongly on the embedding, reference set and sample size~\citep{gui2024fad}, we report its sample-size-corrected FAD$_\infty$ against 300 held-out transitions, and a listening test makes the final comparison.
+
+\section{Approach}
+\label{sec:approach}
+
+SA3 has no inputs for tempo, key or energy, so Stage~1 adds them as guidance losses and Stage~2 learns from real DJ mixes (Figure~\ref{fig:method}). Both cue modes share one prompt, since SA3 followed style prompts weakly in our pilot.
+
+\paragraph{Baselines and ablations.}
+B0, a tempo-matched crossfade with a bass swap, is roughly what streaming apps do; it tests whether new audio beats mixing existing audio. B1, DJtransGAN~\citep{chen2022djtransgan}, tests whether generation beats GAN-learned mixing. We run the authors' pretrained generator and preprocessing, which time-stretch all of B to A's tempo and output mono audio, so B1 is scored on its own timeline. A test checks that our wrapper's output equals the authors' own preprocessing and inference to within $10^{-6}$. B2, our main baseline, runs the transition recipe of \citet{levy2023} on SA3: $G$ starts as 15\% crossfade and 85\% noise and is regenerated without our losses, so it tests whether our losses help. A0 is B2 started from pure noise. In our pilot A0 left more silences (7 of 16 runs against 2 of 16), so Stage~1 starts from the crossfade. The one-tempo ablation, not yet run, stretches B to A's tempo first, as DJs usually do.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/method.pdf}
+  \caption{\textbf{Stage 1:} our losses score the decoded audio $\hat{G}$, and their gradient through the decoder nudges frozen SA3's clean estimate $\hat{x}_0$; without the nudge this is B2. \textbf{Stage 2:} on masked real DJ mixes, the flow-matching loss trains only a LoRA.}
+  \label{fig:method}
+\end{figure}
+
+
+\paragraph{Stage 1: guided sampling.}
+From B2's initialization at $\sigma = 0.85$, at each of the first 7 of SA3's 8 steps we run a variant of Algorithm~1 of \citet{levy2023} (Figure~\ref{fig:method}, top). We decode the denoised estimate $\hat{x}_0$ of $G$ and step on it with the gradient $g = \nabla_{\hat{x}_0} \mathcal{L}$ of a loss, taken through the decoder only and normalized over all $D$ latent entries:
+\begin{equation}
+  \hat{x}_0 \leftarrow \hat{x}_0 - \xi \sqrt{D}\, \frac{g}{\|g\|},
+  \label{eq:guidance}
+\end{equation}
+so $\xi$ is the root-mean-square change per entry, and we then re-noise with fresh noise. We proposed one weighted sum of the losses, but the key gradient was 340--1,500 times the loudness gradient and took over the step, so each loss now takes its own step with its own $\xi$. We run SA3 and the losses in MLX, since SA3 Medium's PyTorch model needs FlashAttention~2, which is NVIDIA only.
+
+\textit{Energy.} Dropouts were SA3's main failure in our pilot, and a silent hole empties the dance floor. We penalize each 400\,ms window whose loudness $E_f$ falls below $\tau$, the contexts' median loudness minus $\delta = 6$\,dB, with $\xi = 0.03$ at all 7 steps:
+\begin{equation}
+  \mathcal{L}_{\mathrm{loud}} = \frac{1}{F} \sum_{f=1}^{F} \max(0,\, \tau - E_f).
+  \label{eq:loud}
+\end{equation}
+
+\textit{Key handoff.} Clashing keys sound out of tune. Each bar's mean chroma (energy per pitch class) is correlated with 24 key templates and softmaxed with temperature $\kappa = 0.1$ into a key distribution $q_s$, whose target switches from A's key $y_A$ to B's key $y_B$ at the middle bar ($\alpha_s$ steps from 0 to 1):
+\begin{equation}
+  \mathcal{L}_{\mathrm{key}} = \frac{1}{S} \sum_{s=1}^{S} \mathrm{CE}\big( (1-\alpha_s)\, y_A + \alpha_s\, y_B,\; q_s \big).
+  \label{eq:key}
+\end{equation}
+The chroma is a differentiable imitation of Essentia's key extractor (spectral peaks from 100\,Hz to 3.5\,kHz with their harmonics, against its EDM templates), since with a plain chroma the loss fell by changing the bass, not the key Essentia heard. Key steps early in sampling were mostly erased when SA3 re-noises, so, as chosen on validation clips, the key loss steps only at the last 3 steps, with $\xi = 0.1$.
+
+\textit{Beatmatching.} Drifting drums sound like two bands at once. The beat loss, not yet implemented, will backpropagate through Beat This!, whose frame-wise beat probabilities $p$ on $G$ should match a pulse $b$ that continues A's beats and ramps to B's tempo, and likewise $p'$ and $b'$ for downbeats:
+\begin{equation}
+  \mathcal{L}_{\mathrm{beat}} = \big(1 - \cos(p, b)\big) + \big(1 - \cos(p', b')\big).
+  \label{eq:beat}
+\end{equation}
+
+\paragraph{Stage 2 and replication.}
+We will fine-tune a LoRA with the SA3 repository's trainer (DoRA-rows, rank 16, 2,000 steps) on djmix transitions~\citep{kim2020djmix}, with a mask that hides only the transition, so the flow-matching loss trains just the joining of two songs (Figure~\ref{fig:method}, bottom). % TODO Lehao: the real number of mixes and transitions downloaded so far
+On the same mixes we will rerun the analysis of \citet{kim2020djmix} (Table~\ref{tab:replication}).
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Statistic & Kim et al. & Ours so far \\
+    \midrule
+    Analyzed & 1,557 mixes & 2 tracks \\
+    Tempo changed $<5\%$ & 86.1\% & 2 of 2 \\
+    Key transposed & 2.5\% & 0 of 2 \\
+    Transition length & peaks every 32 beats & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Replication of \citet{kim2020djmix}. Ours so far: one 11-minute excerpt, whose cue points did not yet overlap.}
+  \label{tab:replication}
+\end{table}
+
+
+\section{Experiments}
+\label{sec:experiments}
+
+We organize our experiments around three research questions. Table~\ref{tab:results} has every result so far.
+
+\paragraph{Setup.}
+We use the 40 test clips of Section~\ref{sec:task}. A separate validation set of 2 pairs per cell uses only songs that appear in no test pair; we tuned Stage~1 on it alone. B0 and B1 are deterministic and run once per clip, the SA3 methods with 3 seeds. When we compare two methods, we take the difference on the same clip and seed, average it over seeds, and give a 95\% interval from a bootstrap over the 40 clips. Realism uses $k = 3$ neighbors, and each realism and FAD reference is cropped to the 32 beats around its middle to match $G$.
+
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrcccccc@{}}
+    \toprule
+    Method & Runs & s/clip & Dropout $\downarrow$ & Beat F1 $\uparrow$ & Key acc. $\uparrow$ & \shortstack{Key halves\\(madmom) $\uparrow$} & Realism $\uparrow$ & FAD$_\infty$ $\downarrow$ \\
+    \midrule
+    B0, crossfade + bass swap   & 40  & 6.8  & 0.000 & 0.83 & 0.43 &      & 0.68 & 0.361 \\
+    B1, DJtransGAN              & 40  & 52   & 0.000 & 0.84 & 0.37 &      & 0.73 & 0.325 \\
+    B2, Levy-style regeneration & 120 & 7.6  & 0.050 & 0.55 & 0.38 & 0.49 & 0.78 & 0.331 \\
+    A0, plain inpainting        & 120 & 7.1  & 0.033 & 0.54 & 0.37 &      & 0.80 & 0.333 \\
+    \midrule
+    B2 + loud                   & 120 & 32   & 0.017 & 0.55 & 0.37 & 0.47 & 0.78 & 0.330 \\
+    B2 + loud + key             & 120 & 47   & 0.008 & 0.54 & \textbf{0.57} & \textbf{0.64} & 0.78 & 0.337 \\
+    B2 + loud + key + beat      &     &      &       &      &      &      &      &       \\
+    B2 + loud + key + beat + LoRA &   &      &       &      &      &      &      &       \\
+    \midrule
+    One-tempo ablation          &     &      &       &      &      &      &      &       \\
+    \bottomrule
+  \end{tabular}
+  \caption{Results on the 40 test clips (20 pairs, both modes). Metrics as in Section~\ref{sec:task}. s/clip is the mean time to make one transition on our laptop, B0 and B1 on its CPU and the rest on its GPU. Key halves is the share of $G$'s halves whose madmom key matches the target (SA3 rows only). Other empty cells are still to come.}
+  \label{tab:results}
+\end{table*}
+
+\paragraph{RQ1: Do the musical losses improve transition quality?}
+We compare B2 with the cumulative rows +loud, +key and +beat, and hypothesize that each loss improves its target metric (dropout, key accuracy, beat F1) while realism improves or holds. The loudness loss cuts the dropout rate from 5.0\% to 1.7\% (difference $-0.033$, interval $[-0.067, -0.008]$) and leaves beat F1 and key accuracy unchanged (both intervals contain 0). Unlike in our pilot, A0 had fewer dropouts than B2 (3.3\% against 5.0\%). Adding the key loss raises key accuracy from 0.37 to 0.57 ($+0.20$, $[+0.17, +0.24]$). It is higher on 38 of 40 clips and lower on none, at a small cost in beat F1 ($-0.008$, $[-0.016, -0.002]$). Neither loss changes realism (both intervals contain 0). All SA3 rows are judged realistic more often than B0 and B1 (0.78 against 0.68 and 0.73), but with 40 clips the interval for B2 over B0 still contains 0 ($+0.10$, $[-0.04, +0.25]$). FAD$_\infty$ agrees that B0 is farthest from real transitions (0.361); the other methods lie within 0.325--0.337, too close to rank without an interval.
+
+Since our key loss imitates Essentia's key extractor, part of that gain could come from fooling Essentia, so we also score key with madmom's neural key recognizer~\citep{bock2016madmom}, which shares nothing with the loss. It agrees in direction with a smaller effect: the share of halves of $G$ in the target key rises from 0.47 to 0.64 ($+0.16$, $[+0.13, +0.20]$; higher on 29 clips, lower on none), but per-bar accuracy rises by only $+0.045$ ($[+0.026, +0.064]$), a quarter of Essentia's gain.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Tempo & near & near & far & far \\
+    Key   & near & far  & near & far \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Beat F1}} \\
+    B0          & 0.87 & 0.62 & 0.85 & 0.97 \\
+    B2+loud+key & 0.68 & 0.75 & 0.37 & 0.35 \\
+    \quad +beat &  &  &  &  \\
+    \quad +LoRA &  &  &  &  \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Key accuracy (Essentia)}} \\
+    B0          & 0.49 & 0.19 & 0.61 & 0.45 \\
+    B2          & 0.38 & 0.26 & 0.48 & 0.40 \\
+    B2+loud+key & 0.62 & 0.47 & 0.63 & 0.57 \\
+    \quad +beat &  &  &  &  \\
+    \quad +LoRA &  &  &  &  \\
+    \bottomrule
+  \end{tabular}
+  \caption{Beat F1 and key accuracy by grid cell (5 pairs each, both modes); +beat and +LoRA are to come.}
+  \label{tab:cells}
+\end{table}
+
+\paragraph{RQ2: Do the benefits of guidance grow with transition difficulty?}
+We compare our full method against B2 and B0 in each grid cell. We hypothesize that B0 stays competitive on near-near pairs, where the songs already fit, and that our margin widens as tempo, key or both move apart, peaking at far-far, where a crossfade cannot hide the mismatch. With 5 pairs per cell, Table~\ref{tab:cells} shows only directions; the clearest is about beat. When the tempos are near, our full method's beat F1 is 0.68--0.75, against B0's 0.62--0.87. When they are far, it falls to 0.35--0.37 while B0 stays at 0.85--0.97. SA3 does not follow a tempo ramp on its own, which is what the beat loss is for, and the one-tempo ablation will show whether stretching B first is a simpler fix. Against B2, the key loss raises key accuracy in every cell, by 0.15--0.24, and beats B0 in all four.
+
+\paragraph{RQ3: Does LoRA fine-tuning complement the Stage~1 losses?}
+Once Stage~2 is trained, we will compare Stage~1 with and without the LoRA in each cell (Table~\ref{tab:cells}), and expect the LoRA to help most on near-near pairs, the kind DJs mostly mix.
+
+\paragraph{Listening test.}
+A blind preference test (20 listeners, 32 song pairs) will compare our method with B2 and B0 in two rounds, loudness-only Stage~1 first and the full method second.
+
+
+\section{Plan, Human Work, and AI Use}
+
+\paragraph{Division of work.}
+Jiawei owns sampling: SA3, the B2 and A0 baselines, and Stage~1 guidance. Justin owns evaluation: the test pairs, B0, B1, all metrics and the listening test. Lehao owns data: downloading and aligning djmix, the replication of \citet{kim2020djmix}, and Stage~2. We pair-program the guidance step, the core of the method, and a second teammate reviews all code. Table~\ref{tab:timeline} lists our remaining milestones.
+
+\begin{table}[h]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Dates & Milestone & Deliverable & Owner \\
+    \midrule
+    11/21--24   & Listening test 1 & Preferences     & Justin \\
+    11/21--27   & Beat loss        & +beat rows      & Jiawei \\
+    11/21--27   & Stage~2 LoRA     & LoRA weights    & Lehao \\
+    11/21--27   & Replication      & Kim et al.\ table & Lehao \\
+    11/28--12/2 & Ablation, +LoRA  & Table~\ref{tab:results} rows & Jiawei \\
+    11/28--12/2 & Listening test 2 & Preferences     & Justin \\
+    11/28--12/2 & More references  & FAD column      & Lehao \\
+    12/3--10    & Poster, report   & Final versions  & All \\
+    \bottomrule
+  \end{tabular}
+  \caption{Milestones, deliverables and owners.}
+  \label{tab:timeline}
+\end{table}
+
+\paragraph{Human work.}
+We make the important decisions ourselves: the losses, baselines, test set and evaluation. We write the guidance step and the three losses by hand, design and run the listening test, and interpret all results. Each of us should be able to explain all of it.
+
+\paragraph{AI use.}
+We used Claude to find and summarize related work, help write our pilot and figure scripts, draft and revise text, and suggest evaluation options; we chose the grid and the beat and key metrics from those options, and checked every citation and pilot number ourselves. From here on, we expect to use AI for literature search, boilerplate code, debugging, LaTeX, figures and editing. A second teammate reviews and tests any AI-written code before we use it, and we log AI use for later disclosures.
+
+
+\section{Thought-Experiment on Compute}
+
+\paragraph{Compute used so far.}
+Everything so far ran on one Apple M1 Max laptop (24-core integrated GPU, 32\,GB of memory shared with the CPU), with no cloud GPUs and \$0 spent. We used about 5.5 GPU-hours, all for SA3 through MLX: 3.1 for the test runs, 1.6 for the validation trials and under an hour for the pilots. B0, B1, the labels and scoring ran on the CPU in under 2 hours. At the rate of the instance we would move to, a g5.xlarge with one 24\,GB A10G at \$1.01 an hour, our 5.5 GPU-hours are worth about \$6.
+
+\paragraph{With \$450 of AWS credits.}
+We would run SA3 Medium in PyTorch with FlashAttention~2 on g5.xlarge instances, many clips at once. We price each guided sample at the laptop's 47\,s, so these costs are upper bounds. (1)~\$120: the planned test set of 75 pairs per cell, 9,000 samples or 117 hours. (2)~\$100: the LoRA, plus runs to pick its rank and learning rate. (3)~\$25: tuning 40 guidance settings on the validation pairs with 3 seeds. (4)~\$40: DITTO on the 40 test clips, about 70 guided samples each. The last \$165 is for reruns.
+
+\clearpage
+
+% References
+\bibliographystyle{plainnat}  % Choose a bibliography style (e.g., plainnat, abbrvnat)
+\bibliography{references}     % Add your .bib file here
+
+
+\end{document}
