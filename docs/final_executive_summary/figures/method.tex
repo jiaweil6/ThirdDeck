@@ -6,16 +6,17 @@
 \usepackage{graphicx}
 \usepackage{fontawesome5}
 \usetikzlibrary{arrows.meta,patterns,shapes.geometric,calc}
-\definecolor{cA}{HTML}{6250D6}    % song A
-\definecolor{cB}{HTML}{EB6834}    % song B
-\definecolor{cG}{HTML}{4A4859}    % generated transition G
-\definecolor{gdark}{HTML}{12855C} % our guidance
-\definecolor{gfill}{HTML}{EAF7F1}
+% the paper's palette (PALETTE below); text and thin rules stay neutral
+\definecolor{cA}{HTML}{56669E}    % song A
+\definecolor{cB}{HTML}{CEA2B5}    % song B
+\definecolor{cG}{HTML}{9A9AB9}    % generated transition G
+\definecolor{gdark}{HTML}{50B9AE} % our guidance
+\definecolor{gfill}{HTML}{F5DDB5}
 \definecolor{ink}{HTML}{1D1C22}
 \definecolor{muted}{HTML}{66646F}
 \definecolor{rule}{HTML}{BDBBC6}
-\definecolor{frost}{HTML}{3F7CB5}  % frozen
-\definecolor{fire}{HTML}{C0392B}   % trained
+\definecolor{frost}{HTML}{728AB9}  % frozen
+\definecolor{fire}{HTML}{F5B5BF}   % trained
 \begin{document}
 \begin{tikzpicture}[box/.style={draw=ink!70, fill=white, rounded corners=2pt, font=\fontsize{7}{8.4}\selectfont, inner xsep=4pt, inner ysep=3pt, line width=0.5pt},arr/.style={-{Latex[length=2.8pt,width=2.4pt]}, ink, line width=0.55pt},grad/.style={-{Latex[length=2.8pt,width=2.4pt]}, gdark, line width=0.7pt, dash pattern=on 2pt off 1.3pt},upd/.style={-{Latex[length=2.8pt,width=2.4pt]}, ink!70, line width=0.6pt, dash pattern=on 2pt off 1.3pt},]
 \node[font=\fontsize{7}{8.4}\selectfont\bfseries, anchor=west, inner sep=0pt] at (0,1.3) {Stage 1: guided sampling \textmd{\textcolor{muted}{(no training)}}};
@@ -48,9 +49,9 @@ $\mathcal{L}_{\mathrm{loud}}$ loudness\\[-1pt]$\mathcal{L}_{\mathrm{beat}}$ beat
 \fill[pattern=north east lines, pattern color=muted] (0.950,-2.550) rectangle (1.850,-2.010);
 \draw[ink, line width=0.5pt] (0.950,-2.620) -- (0.950,-1.940);
 \draw[ink, line width=0.5pt] (1.850,-2.620) -- (1.850,-1.940);
-\node[font=\fontsize{7}{8.4}\selectfont, text=cA!85!black, anchor=north] at (0.475,-2.670) {song A};
+\node[font=\fontsize{7}{8.4}\selectfont, text=cA, anchor=north] at (0.475,-2.670) {song A};
 \node[font=\fontsize{7}{8.4}\selectfont, text=muted, anchor=north] at (1.400,-2.670) {masked};
-\node[font=\fontsize{7}{8.4}\selectfont, text=cB!85!black, anchor=north] at (2.300,-2.670) {song B};
+\node[font=\fontsize{7}{8.4}\selectfont, text=cB, anchor=north] at (2.300,-2.670) {song B};
 \node[box, align=center, minimum height=0.55cm] (m2) at (4.25,-2.280) {SA3 DiT {\color{frost}\faSnowflake}\,\textcolor{muted}{frozen}\\[-1pt]$+$ LoRA {\color{fire}\faFire}\,\textcolor{muted}{trained}};
 \node[box, align=center, minimum height=0.55cm] (fm) at (7.05,-2.280) {masked flow-\\[-1pt]matching loss};
 \draw[arr] (2.850,-2.280) -- (m2.west);

@@ -17,11 +17,21 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-HERE = Path(__file__).parent
-CLIP = HERE.parent / "sa3_inpainting/output/sweep-20261104-125411/gap10.7_fire-drive_xfade0.85_s0.mp3"
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parents[3]          # the pilot audio lives next to the repo, in Project/sa3_inpainting
+CLIP = PROJECT / "sa3_inpainting/output/sweep-20261104-125411/gap10.7_fire-drive_xfade0.85_s0.mp3"
 CTX, GAP = 6.0, 10.68                 # listening window: 6 s | gap | 6 s (see sweep_dropouts.py)
 
 LBL = r"\fontsize{7}{8.4}\selectfont"
+LBL_TASK = r"\fontsize{7.8}{9.4}\selectfont"   # Figure 1 prints at about 0.7 of its size, so its labels start bigger
+PALETTE = np.array([[0xF5, 0xDD, 0xB5], [0xF5, 0xCC, 0xBC], [0xF5, 0xB5, 0xBF], [0xCE, 0xA2, 0xB5],
+                    [0x9A, 0x9A, 0xB9], [0x72, 0x8A, 0xB9], [0x56, 0x66, 0x9E], [0x50, 0xB9, 0xAE]]) / 255
+
+
+def to_palette(img):
+    """Each pixel of an H x W x 3 image in [0, 1] -> its nearest PALETTE color."""
+    d = ((img[..., None, :] - PALETTE) ** 2).sum(-1)
+    return PALETTE[d.argmin(-1)]
 PREAMBLE = r"""\documentclass[tikz,border=1.5pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage[scaled=0.92]{helvet}
@@ -30,16 +40,17 @@ PREAMBLE = r"""\documentclass[tikz,border=1.5pt]{standalone}
 \usepackage{graphicx}
 \usepackage{fontawesome5}
 \usetikzlibrary{arrows.meta,patterns,shapes.geometric,calc}
-\definecolor{cA}{HTML}{6250D6}    % song A
-\definecolor{cB}{HTML}{EB6834}    % song B
-\definecolor{cG}{HTML}{4A4859}    % generated transition G
-\definecolor{gdark}{HTML}{12855C} % our guidance
-\definecolor{gfill}{HTML}{EAF7F1}
+% the paper's palette (PALETTE below); text and thin rules stay neutral
+\definecolor{cA}{HTML}{56669E}    % song A
+\definecolor{cB}{HTML}{CEA2B5}    % song B
+\definecolor{cG}{HTML}{9A9AB9}    % generated transition G
+\definecolor{gdark}{HTML}{50B9AE} % our guidance
+\definecolor{gfill}{HTML}{F5DDB5}
 \definecolor{ink}{HTML}{1D1C22}
 \definecolor{muted}{HTML}{66646F}
 \definecolor{rule}{HTML}{BDBBC6}
-\definecolor{frost}{HTML}{3F7CB5}  % frozen
-\definecolor{fire}{HTML}{C0392B}   % trained
+\definecolor{frost}{HTML}{728AB9}  % frozen
+\definecolor{fire}{HTML}{F5B5BF}   % trained
 """
 
 
@@ -59,7 +70,7 @@ def write(name, body, styles=""):
 # equal-power crossfade of the two pilot songs plus 0.85 x Gaussian noise, built
 # exactly like sweep_dropouts.py builds its crossfade. (SA3 does this mix in its
 # latent space; drawing it in audio is for illustration.)
-SONG_A, SONG_B = HERE.parent / "sa3_inpainting/songs/song1.mp3", HERE.parent / "sa3_inpainting/songs/song2.mp3"
+SONG_A, SONG_B = PROJECT / "sa3_inpainting/songs/song1.mp3", PROJECT / "sa3_inpainting/songs/song2.mp3"
 A_CUE_OUT, B_CUE_IN = 153.0, 22.0       # seconds, from sweep_dropouts.py
 
 x, sr = sf.read(str(CLIP), always_2d=True)
@@ -129,11 +140,12 @@ e = np.array([np.sqrt((xf_full[a:b] ** 2).mean()) for a, b in zip(col_edges[:-1]
 yy = (np.arange(NY) + 0.5) / NY * 2 - 1                      # -1 (bottom) .. 1 (top)
 inside = np.abs(yy)[:, None] <= np.minimum(e, 1.0)[None, :]  # NY x NX
 w = np.linspace(0, 1, NX)[None, :, None]
-cA_rgb, cB_rgb = np.array([0x62, 0x50, 0xD6]) / 255, np.array([0xEB, 0x68, 0x34]) / 255
-tint = (1 - w) * cA_rgb + w * cB_rgb                         # 1 x NX x 3
-signal = np.where(inside[..., None], tint, 1.0)              # crossfade picture on white
-noise = np.clip(0.5 + 0.25 * np.random.default_rng(1).standard_normal((NY, NX, 3)), 0, 1)  # independent per RGB channel
-img = 0.15 * signal + 0.85 * noise
+cA_rgb, cB_rgb = PALETTE[6], PALETTE[3]                     # song A, song B
+rng = np.random.default_rng(1)
+noise = PALETTE[rng.integers(0, len(PALETTE), (NY, NX))]     # palette noise
+song = np.where(rng.random((1, NX)) < w[..., 0], 1, 0)[..., None]   # A early, B late
+show = inside[..., None] & (rng.random((NY, NX, 1)) < 0.15)   # 15% of the crossfade's pixels show through
+img = np.where(show, np.where(song, cB_rgb, cA_rgb), noise)
 img = (np.clip(img, 0, 1) * 255).astype(np.uint8)
 Image.fromarray(img).resize((NX * CELL, NY * CELL), Image.NEAREST).save(HERE / "start_noise.png")
 body.append(rf"\node[anchor=south west, inner sep=0pt] at ({f(t_cut1)},{f(Y1 - H)}) {{\includegraphics[width={f(gw)}cm, height={f(2 * H)}cm]{{start_noise.png}}}};")
@@ -151,13 +163,13 @@ for col, gain in (("cA", np.cos(uu * np.pi / 2)), ("cB", np.sin(uu * np.pi / 2))
     body.append(rf"\draw[{col}, line width=0.8pt] {pts};")
 gx = (t_cut1 + t_cut2) / 2
 lab_y = Y1 + H + 0.18
-body.append(rf"\node[font={LBL}, text=cA!85!black, anchor=base] at ({f(t_cut1 / 2)},{f(lab_y)}) {{song A}};")
-body.append(rf"\node[font={LBL}, text=muted, anchor=base] at ({f(gx)},{f(lab_y)}) {{start: 15\% crossfade $+$ 85\% noise}};")
-body.append(rf"\node[font={LBL}, text=cB!85!black, anchor=base] at ({f((t_cut2 + WIDTH) / 2)},{f(lab_y)}) {{song B}};")
+body.append(rf"\node[font={LBL_TASK}, text=cA, anchor=base] at ({f(t_cut1 / 2)},{f(lab_y)}) {{song A}};")
+body.append(rf"\node[font={LBL_TASK}, text=muted, anchor=base] at ({f(gx)},{f(lab_y)}) {{start: 15\% crossfade $+$ 85\% noise}};")
+body.append(rf"\node[font={LBL_TASK}, text=cB, anchor=base] at ({f((t_cut2 + WIDTH) / 2)},{f(lab_y)}) {{song B}};")
 # start -> output
 body.append(rf"\draw[-{{Latex[length=2.8pt,width=2.4pt]}}, ink, line width=0.55pt] ({f(gx)},{f(Y1 - H - 0.08)}) -- ({f(gx)},{f(Y2 + H + 0.08)});")
-body.append(rf"\node[font={LBL}, text=muted, anchor=west] at ({f(gx + 0.08)},{f((Y1 + Y2) / 2)}) {{SA3, 8 steps}};")
-body.append(rf"\node[font={LBL}, text=cG, anchor=north] at ({f(gx)},{f(Y2 - H - 0.12)}) {{transition $G$}};")
+body.append(rf"\node[font={LBL_TASK}, text=muted, anchor=west] at ({f(gx + 0.08)},{f((Y1 + Y2) / 2)}) {{SA3, 8 steps}};")
+body.append(rf"\node[font={LBL_TASK}, text=cG, anchor=north] at ({f(gx)},{f(Y2 - H - 0.12)}) {{transition $G$}};")
 body.append(r"\path (-0.15,0) -- (8.5,0);")   # shared width with Figure 2
 write("task.tex", "\n".join(body))
 
@@ -173,11 +185,11 @@ G = mono[n_ctx:n_ctx + n_gap]                      # the pilot transition (B2 ou
 # noise patches
 rng = np.random.default_rng(3)
 P, PC = 14, 12
-xt_img = np.clip(0.5 + 0.25 * rng.standard_normal((P, P, 3)), 0, 1)
+xt_img = PALETTE[rng.integers(0, len(PALETTE), (P, P))]
 Image.fromarray((xt_img * 255).astype(np.uint8)).resize((P * PC, P * PC), Image.NEAREST).save(HERE / "patch_xt.png")
 blur = Image.fromarray((xt_img * 255).astype(np.uint8)).resize((P * PC, P * PC), Image.BICUBIC).filter(ImageFilter.GaussianBlur(22))
 arr = np.asarray(blur).astype(float) / 255
-arr = np.clip(0.5 + (arr - arr.mean()) * 3.0, 0, 1)                    # restore some contrast
+arr = to_palette(np.clip(0.5 + (arr - arr.mean()) * 3.0, 0, 1))         # restore some contrast, back to the palette
 Image.fromarray((arr * 255).astype(np.uint8)).save(HERE / "patch_x0.png")
 
 b = []
@@ -263,9 +275,9 @@ b.append(rf"\fill[pattern=north east lines, pattern color=muted] ({f(mt0)},{f(Y2
 for c in (mt0, mt1):
     b.append(rf"\draw[ink, line width=0.5pt] ({f(c)},{f(Y2 - mh - 0.07)}) -- ({f(c)},{f(Y2 + mh + 0.07)});")
 ly = Y2 - mh - 0.12
-b.append(rf"\node[font={LBL}, text=cA!85!black, anchor=north] at ({f((mx0 + mt0) / 2)},{f(ly)}) {{song A}};")
+b.append(rf"\node[font={LBL}, text=cA, anchor=north] at ({f((mx0 + mt0) / 2)},{f(ly)}) {{song A}};")
 b.append(rf"\node[font={LBL}, text=muted, anchor=north] at ({f((mt0 + mt1) / 2)},{f(ly)}) {{masked}};")
-b.append(rf"\node[font={LBL}, text=cB!85!black, anchor=north] at ({f((mt1 + mx1) / 2)},{f(ly)}) {{song B}};")
+b.append(rf"\node[font={LBL}, text=cB, anchor=north] at ({f((mt1 + mx1) / 2)},{f(ly)}) {{song B}};")
 # model and loss
 b.append(rf"\node[box, align=center, minimum height=0.55cm] (m2) at (4.25,{f(Y2)}) {{SA3 DiT {{\color{{frost}}\faSnowflake}}\,\textcolor{{muted}}{{frozen}}\\[-1pt]$+$ LoRA {{\color{{fire}}\faFire}}\,\textcolor{{muted}}{{trained}}}};")
 b.append(rf"\node[box, align=center, minimum height=0.55cm] (fm) at (7.05,{f(Y2)}) {{masked flow-\\[-1pt]matching loss}};")
