@@ -1,0 +1,14 @@
+4420 mixes, 51047 matched tracks, 34552 matched transitions
+tempo adjusted < 5%: 92.7%  (of 51047)
+tempo adjusted < 10%: 98.4%  (of 51047)
+tempo adjusted < 20%: 99.1%  (of 51047)
+key_change values: [(0, 25991), (1, 6112), (2, 2397), (3, 1508), (4, 1327), (5, 1312), (6, 1219), (7, 1228), (8, 1251), (9, 1474), (10, 2162), (11, 5066)]
+key transposed: 49.1%, of those by one semitone: 44.6%
+transition length (beats, positive 19304 of 34552): median 48
+most common lengths: [(1, 356), (2, 336), (4, 307), (3, 293), (5, 285), (7, 280), (6, 272), (13, 262)]
+length  16:  197 transitions, neighbors (+-2..4 beats) average 224
+length  32:  179 transitions, neighbors (+-2..4 beats) average 174
+length  48:  123 transitions, neighbors (+-2..4 beats) average 132
+length  64:  116 transitions, neighbors (+-2..4 beats) average 109
+length  96:   81 transitions, neighbors (+-2..4 beats) average 71
+length 128:   51 transitions, neighbors (+-2..4 beats) average 50

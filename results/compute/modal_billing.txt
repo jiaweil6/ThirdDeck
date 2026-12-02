@@ -1,0 +1,10 @@
+# modal billing report --start 2026-11-29 --show-resources --resolution h --json, summed per app and resource, run 2026-12-01T22:32Z
+thirddeck              CPU              $3.871
+thirddeck              L4               $14.943
+thirddeck              Memory           $3.064
+thirddeck              Network Egress   $0.011
+thirddeck-imagecheck   CPU              $0.005
+thirddeck-imagecheck   Memory           $0.000
+thirddeck-imagecheck   Network Egress   $0.000
+thirddeck total 21.89
+L4 rate $0.80/h (modal billing rates)
