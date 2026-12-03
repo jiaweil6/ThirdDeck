@@ -1,0 +1,27 @@
+{
+  "method": "DITTO+loud+key-kw0.1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "context_sec": 12.0,
+  "gap_beats": 32,
+  "splice_original_context": true,
+  "sigma": 0.85,
+  "iters": 20,
+  "lr": 0.01,
+  "delta_db": 6.0,
+  "kappa": 0.1,
+  "key_schedule": "step",
+  "key_low_hz": 100.0,
+  "key_smooth": true,
+  "key_weight": 0.1,
+  "steps": 8,
+  "cfg": 1.0,
+  "default_prompt": "TrackType: Music, VocalType: Instrumental",
+  "sa3_commit": "790793b",
+  "backend": "torch",
+  "lora": null,
+  "clip_list": "/Users/main/School/10-423/Project/ThirdDeck/configs/jamendo_clips.csv"
+}

@@ -1,0 +1,17 @@
+method,clip_id,seed,madmom_key_accuracy,madmom_halves_correct
+B2,val_tempo_far_key_far_01_full,0,0.25,2
+B2,val_tempo_far_key_far_01_party,0,0.25,1
+B2,val_tempo_far_key_far_02_full,0,0.375,1
+B2,val_tempo_far_key_far_02_party,0,0.0,0
+B2,val_tempo_far_key_near_01_full,0,0.0,0
+B2,val_tempo_far_key_near_01_party,0,0.0,0
+B2,val_tempo_far_key_near_02_full,0,0.0,1
+B2,val_tempo_far_key_near_02_party,0,0.25,1
+B2,val_tempo_near_key_far_01_full,0,0.0,1
+B2,val_tempo_near_key_far_01_party,0,0.25,1
+B2,val_tempo_near_key_far_02_full,0,0.0,0
+B2,val_tempo_near_key_far_02_party,0,0.0,1
+B2,val_tempo_near_key_near_01_full,0,0.0,0
+B2,val_tempo_near_key_near_01_party,0,0.0,1
+B2,val_tempo_near_key_near_02_full,0,0.0,0
+B2,val_tempo_near_key_near_02_party,0,0.0,0

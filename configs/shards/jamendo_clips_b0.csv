@@ -1,0 +1,5 @@
+clip_id,song_a,song_b,a_cue_out_sec,b_cue_in_sec,bpm_a,bpm_b,prompt,key_a,key_b,pair_id,mode,cell,source,note
+tempo_near_key_far_01_full,data/jamendo/audio/00/82600.mp3,data/jamendo/audio/00/402800.mp3,254.24,30.7,135.002,133.008,,C minor,F major,tempo_near_key_far_01,full,tempo_near_key_far,justin,"A: no section for the rule, used the latest downbeat"
+tempo_near_key_far_01_party,data/jamendo/audio/00/82600.mp3,data/jamendo/audio/00/402800.mp3,199.14,30.7,135.002,133.008,,C minor,F major,tempo_near_key_far_01,party,tempo_near_key_far,justin,
+tempo_far_key_far_01_full,data/jamendo/audio/00/362500.mp3,data/jamendo/audio/00/1109900.mp3,295.86,58.78,150.011,97.971,,A minor,A major,tempo_far_key_far_01,full,tempo_far_key_far,replaced track_1032700 track_1109900,
+tempo_far_key_far_01_party,data/jamendo/audio/00/362500.mp3,data/jamendo/audio/00/1109900.mp3,263.86,58.78,150.011,97.971,,A minor,A major,tempo_far_key_far_01,party,tempo_far_key_far,replaced track_1032700 track_1109900,

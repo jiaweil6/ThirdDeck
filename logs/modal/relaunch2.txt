@@ -1,0 +1,10 @@
+scripts/run_stage1.py configs/jamendo_val_clips.csv --seeds 0 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 1.0 --out outputs/cuda/val-beat-xi1.0-all
+scripts/run_stage1.py configs/jamendo_val_clips.csv --seeds 0 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/val-beat-xi0.3-late
+scripts/run_stage1.py configs/jamendo_val_clips.csv --seeds 0 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 1.0 --beat-steps 4 5 6 --out outputs/cuda/val-beat-xi1.0-late
+scripts/run_stage1.py configs/shards/jamendo_clips_s1.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s1
+scripts/run_stage1.py configs/shards/jamendo_clips_s2.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s2
+scripts/run_stage1.py configs/shards/jamendo_clips_s3.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s3
+scripts/run_stage1.py configs/shards/jamendo_clips_s1.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s1
+scripts/run_stage1.py configs/shards/jamendo_clips_s2.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s2
+scripts/run_stage1.py configs/shards/jamendo_clips_s3.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s3
+scripts/run_stage1.py configs/shards/jamendo_clips_s4.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s4

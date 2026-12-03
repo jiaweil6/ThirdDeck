@@ -1,0 +1,7 @@
+fc-01M8QXQF01TH7KFZBX14KH5PSP scripts/run_stage1.py configs/shards/jamendo_clips_s1.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s1
+fc-01M8QXQF2C6CQQ6C0F60QXZMPD scripts/run_stage1.py configs/shards/jamendo_clips_s2.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s2
+fc-01M8QXQF4Q44QND3RTE6PXBB58 scripts/run_stage1.py configs/shards/jamendo_clips_s3.csv --seeds 0 1 2 --backend torch --out outputs/cuda/jamendo-s3
+fc-01M8QXQF76QKNRH880F1PS4G59 scripts/run_stage1.py configs/shards/jamendo_clips_s1.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s1
+fc-01M8QXQF9GX96KPFT47E98FTAG scripts/run_stage1.py configs/shards/jamendo_clips_s2.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s2
+fc-01M8QXQFC3FNJEB654N7FA9F6R scripts/run_stage1.py configs/shards/jamendo_clips_s3.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s3
+fc-01M8QXQFEBFY5VNH9JJS6V7M9P scripts/run_stage1.py configs/shards/jamendo_clips_s4.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --out outputs/cuda/jamendo-s4

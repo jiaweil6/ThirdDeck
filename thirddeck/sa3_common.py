@@ -36,6 +36,24 @@ def add_backend_arg(parser):
                         help="mlx (Apple Silicon) or torch (CUDA). Default: mlx on a Mac, torch elsewhere")
 
 
+def add_start_args(parser, sigma):
+    parser.add_argument("--sigma", type=float, default=sigma,
+                        help="starting noise level; lower keeps more of the start audio (the schedule starts lower too)")
+    parser.add_argument("--init", help="method folder (e.g. outputs/mlx/jamendo/B0) whose <clip_id>_s0.wav starts the "
+                                       "gap instead of the plain crossfade; it must match the clip outside the gap")
+
+
+def start_path(args, row, clip_path):
+    """The audio SA3 starts the gap from: the clip's own crossfade, or args.init's output for this clip.
+    SA3 only reads the audio from this path; splice puts the original context back."""
+    return Path(args.init) / f"{row['clip_id']}_s0.wav" if args.init else clip_path
+
+
+def start_suffix(args, sigma):
+    """Method name suffix for a non-default start, e.g. "+B0init+s0.4"; "" for the default."""
+    return (f"+{Path(args.init).name}init" if args.init else "") + (f"+s{args.sigma:g}" if args.sigma != sigma else "")
+
+
 def add_lora_arg(parser):
     parser.add_argument("--lora", help="Stage 2 LoRA checkpoint (.ckpt) to sample with, torch backend only")
 

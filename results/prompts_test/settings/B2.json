@@ -1,0 +1,20 @@
+{
+  "method": "B2",
+  "clip_list": "configs/prompts/jamendo_clips_mode.csv",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "context_sec": 12.0,
+  "gap_beats": 32,
+  "splice_original_context": true,
+  "sigma": 0.85,
+  "steps": 8,
+  "cfg": 1.0,
+  "default_prompt": "TrackType: Music, VocalType: Instrumental",
+  "sa3_commit": "790793b",
+  "backend": "mlx",
+  "lora": null,
+  "init": null
+}

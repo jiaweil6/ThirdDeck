@@ -28,7 +28,8 @@ from thirddeck.data.clips import DEFAULT_PROMPT  # noqa: E402
 from thirddeck.guidance.guides import CONTEXT_FRAMES, GUIDED_STEPS, XI  # noqa: E402
 from thirddeck.guidance.losses import BAR_BEATS, CHROMA_FFT, CHROMA_LOW_HZ, DELTA_DB, KAPPA, WINDOW_SEC  # noqa: E402
 from thirddeck.sa3_common import (  # noqa: E402
-    CFG, STEPS, TIMING_COLUMNS, add_backend_arg, add_lora_arg, sa3_commit, timing_columns, use_lora)
+    CFG, STEPS, TIMING_COLUMNS, add_backend_arg, add_lora_arg, add_start_args, sa3_commit, start_path, start_suffix,
+    timing_columns, use_lora)
 
 SAMPLERS = {"mlx": "thirddeck.guidance.sampler", "torch": "thirddeck.guidance.sampler_torch"}
 
@@ -60,6 +61,7 @@ def main():
                         help="put beat 0 on A's cue-out downbeat, or at the start of G as the beat F1 metric does")
     add_backend_arg(parser)
     add_lora_arg(parser)
+    add_start_args(parser, SIGMA)
     args = parser.parse_args()
     guided_generate = importlib.import_module(SAMPLERS[args.backend]).guided_generate
     if args.beat:
@@ -79,14 +81,15 @@ def main():
             phase = beat_module.cue_offset_sec(row["a_cue_out_sec"]) if args.beat_anchor == "cue" else 0.0
             extra["beat"] = {"bpm_a": row["bpm_a"], "bpm_b": row["bpm_b"], "xi": args.beat_xi,
                              "steps": args.beat_steps, "width_sec": args.beat_width, "phase_sec": phase}
-        audio, timings, step_log = guided_generate(clip, clip_path, row["prompt"], seed, sigma=SIGMA,
+        audio, timings, step_log = guided_generate(clip, start_path(args, row, clip_path), row["prompt"], seed,
+                                                   sigma=args.sigma,
                                                    xi=args.xi, delta_db=args.delta_db, key=key, **extra)
         info = timing_columns(timings)
         info["guidance_seconds"] = round(sum(step["seconds"] for step in step_log), 2)
         info["steps"] = step_log
         return audio, info
 
-    settings = {"sigma": SIGMA, "xi": args.xi, "delta_db": args.delta_db, "guided_steps": GUIDED_STEPS,
+    settings = {"sigma": args.sigma, "init": args.init, "xi": args.xi, "delta_db": args.delta_db, "guided_steps": GUIDED_STEPS,
                 "loudness_window_sec": WINDOW_SEC, "context_frames": CONTEXT_FRAMES, "steps": STEPS,
                 "cfg": CFG, "default_prompt": DEFAULT_PROMPT, "sa3_commit": sa3_commit(), "backend": args.backend,
                 "lora": args.lora}
@@ -101,7 +104,7 @@ def main():
         settings.update(beat_xi=args.beat_xi, beat_steps=args.beat_steps, beat_width_sec=args.beat_width,
                         beat_anchor=args.beat_anchor, beat_context_sec=beat_module.CONTEXT_SEC,
                         beat_checkpoint="final0")
-    method += use_lora(args)
+    method += start_suffix(args, SIGMA) + use_lora(args)
     run_method(method, generate_stage1, args, settings, extra_columns=TIMING_COLUMNS + ["guidance_seconds"])
 
 

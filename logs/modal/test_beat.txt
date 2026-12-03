@@ -1,0 +1,10 @@
+scripts/run_stage1.py configs/shards/jamendo_clips_b0.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b0
+scripts/run_stage1.py configs/shards/jamendo_clips_b1.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b1
+scripts/run_stage1.py configs/shards/jamendo_clips_b2.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b2
+scripts/run_stage1.py configs/shards/jamendo_clips_b3.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b3
+scripts/run_stage1.py configs/shards/jamendo_clips_b4.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b4
+scripts/run_stage1.py configs/shards/jamendo_clips_b5.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b5
+scripts/run_stage1.py configs/shards/jamendo_clips_b6.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b6
+scripts/run_stage1.py configs/shards/jamendo_clips_b7.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b7
+scripts/run_stage1.py configs/shards/jamendo_clips_b8.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b8
+scripts/run_stage1.py configs/shards/jamendo_clips_b9.csv --seeds 0 1 2 --backend torch --key --key-smooth --key-steps 4 5 6 --key-xi 0.1 --beat --beat-xi 0.3 --beat-steps 4 5 6 --out outputs/cuda/jamendo-b9

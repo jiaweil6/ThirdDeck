@@ -43,6 +43,7 @@ image = (
     .pip_install_from_requirements(str(REPO / "requirements-cuda.txt"))
     # Beat This!'s checkpoint, cached in the image
     .run_commands("python -c \"from beat_this.inference import load_model; load_model('final0', 'cpu')\"")
+    .pip_install("pytorch_lightning==2.5.5", "dill", "wandb")   # SA3's train_lora.py, for scripts/eval_lora_heldout.py
     .env({"HF_HOME": "/vol/hf", "PYTHONUNBUFFERED": "1"})
     .add_local_dir(REPO / "thirddeck", f"{REMOTE}/thirddeck", ignore=SKIP)
     .add_local_dir(REPO / "scripts", f"{REMOTE}/scripts", ignore=SKIP)

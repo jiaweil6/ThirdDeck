@@ -1,0 +1,37 @@
+{
+  "method": "B2+loud+key+LoRA",
+  "clip_list": "configs/jamendo_clips.csv",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "context_sec": 12.0,
+  "gap_beats": 32,
+  "splice_original_context": true,
+  "sigma": 0.85,
+  "xi": 0.03,
+  "delta_db": 6.0,
+  "guided_steps": 7,
+  "loudness_window_sec": 0.4,
+  "context_frames": 8,
+  "steps": 8,
+  "cfg": 1.0,
+  "default_prompt": "TrackType: Music, VocalType: Instrumental",
+  "sa3_commit": "790793b",
+  "backend": "torch",
+  "lora": "outputs/lora/run2/epoch=0-step=2000.ckpt",
+  "key_weight": 1.0,
+  "kappa": 0.1,
+  "key_schedule": "step",
+  "key_low_hz": 25.0,
+  "key_smooth": true,
+  "key_steps": [
+    4,
+    5,
+    6
+  ],
+  "key_xi": 0.1,
+  "bar_beats": 4,
+  "chroma_fft": 4096
+}

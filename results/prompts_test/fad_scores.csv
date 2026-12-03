@@ -1,0 +1,3 @@
+method,runs,fad_inf,fad_model,reference,reference_transitions
+B2+mode,120,0.319695,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud+key+mode,120,0.320819,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300

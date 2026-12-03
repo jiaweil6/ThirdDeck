@@ -14,6 +14,12 @@ RESULTS = REPO_DIR / "results"
 N_BOOT, SEED = 10000, 0
 
 MLX, CUDA, GH200 = "stage1/jamendo_mlx", "stage1/jamendo_cuda", "stage2/jamendo_gh200"
+A40 = "stage1/b0init_a40"
+MODE = (MLX, "prompts_test")   # mode-prompt runs, paired with the laptop runs of the default prompt
+L4 = "ditto/jamendo_l4"
+DITTO = "DITTO+loud+key-kw0.1"
+HYB = "hybrid/jamendo_l4"   # starts from B0 at sigma 0.3
+S1_B0, DITTO_B0 = "B2+loud+key+B0init+s0.3", "DITTO+loud+key-kw0.1+B0init+s0.3"
 # (run, metric, method, minus this method)
 COMPARISONS = [
     (MLX, "dropout", "B2+loud", "B2"), (MLX, "beat_f1", "B2+loud", "B2"), (MLX, "key_acc", "B2+loud", "B2"),
@@ -28,9 +34,26 @@ COMPARISONS = [
     (CUDA, "realism", "B2+loud+key+beat", "B2+loud+key"), (CUDA, "dropout", "B2+loud+key+beat", "B2+loud+key"),
     (GH200, "dropout", "B2+LoRA", "B2"), (GH200, "beat_f1", "B2+LoRA", "B2"), (GH200, "key_acc", "B2+LoRA", "B2"),
     (GH200, "realism", "B2+LoRA", "B2"),
+    (GH200, "dropout", "B2+loud", "B2"), (GH200, "key_acc", "B2+loud+key", "B2+loud"),
+    (GH200, "realism", "B2+loud+key", "B2+loud"), (GH200, "key_acc", "B2+loud+key+LoRA", "B2+LoRA"),
+    (GH200, "dropout", "B2+loud+key+LoRA", "B2+loud+key"), (GH200, "beat_f1", "B2+loud+key+LoRA", "B2+loud+key"),
+    (GH200, "key_acc", "B2+loud+key+LoRA", "B2+loud+key"), (GH200, "realism", "B2+loud+key+LoRA", "B2+loud+key"),
+    (A40, "dropout", "B2+B0init", "B2"), (A40, "beat_f1", "B2+B0init", "B2"), (A40, "key_acc", "B2+B0init", "B2"),
+    (A40, "realism", "B2+B0init", "B2"),
+    (L4, "key_acc", DITTO, "B2+loud+key"), (L4, "madmom_bars", DITTO, "B2+loud+key"),
+    (L4, "madmom_halves", DITTO, "B2+loud+key"), (L4, "realism", DITTO, "B2+loud+key"),
+    (L4, "dropout", DITTO, "B2+loud+key"), (L4, "beat_f1", DITTO, "B2+loud+key"),
+    (L4, "key_acc", DITTO, "B2"), (L4, "dropout", DITTO, "B2"),
+    *[(MODE, m, a + "+mode", a) for a in ("B2", "B2+loud+key") for m in ("dropout", "beat_f1", "key_acc", "realism")],
+    (HYB, "beat_f1", S1_B0, "B2+loud+key"), (HYB, "key_acc", S1_B0, "B2+loud+key"),
+    (HYB, "realism", S1_B0, "B2+loud+key"),
+    (HYB, "beat_f1", "B2+B0init+s0.3", "B0"), (HYB, "key_acc", "B2+B0init+s0.3", "B0"),
+    (HYB, "key_acc", S1_B0, "B2+B0init+s0.3"), (HYB, "beat_f1", S1_B0, "B2+B0init+s0.3"),
+    (HYB, "key_acc", DITTO_B0, S1_B0), (HYB, "beat_f1", DITTO_B0, S1_B0), (HYB, "madmom_halves", DITTO_B0, S1_B0),
+    (HYB, "beat_f1", DITTO_B0, "B0"), (HYB, "key_acc", DITTO_B0, "B0"), (HYB, "madmom_halves", DITTO_B0, "B0"),
+    (HYB, "madmom_bars", DITTO_B0, "B0"), (HYB, "realism", DITTO_B0, "B0"),
+    (HYB, "key_acc", "B2+loud+key+B0init+s0.4", S1_B0), (HYB, "beat_f1", "B2+loud+key+B0init+s0.4", S1_B0),
 ]
-MADMOM_FILES = {"B2": "madmom_key_scores_B2.csv", "B2+loud": "madmom_key_scores_B2ploud.csv",
-                "B2+loud+key": "madmom_key_scores_B2ploudpkey.csv"}
 
 
 def read(path):
@@ -39,15 +62,15 @@ def read(path):
 
 
 def scores(run, metric):
-    """{method: {clip_id: [values over seeds]}} for one metric of one run."""
-    folder = RESULTS / run
+    """{method: {clip_id: [values over seeds]}} for one metric of one run (a folder, or a tuple of folders)."""
+    folders = [RESULTS / r for r in ((run,) if isinstance(run, str) else run)]
     if metric == "realism":
-        rows, column = read(folder / "realism_scores.csv"), "realistic"
+        rows, column = [r for f in folders for r in read(f / "realism_scores.csv")], "realistic"
     elif metric.startswith("madmom"):
-        rows = [r for name in MADMOM_FILES.values() for r in read(folder / name)]
+        rows = [r for f in folders for path in sorted(f.glob("madmom_key_scores_*.csv")) for r in read(path)]
         column = "madmom_halves_correct" if metric == "madmom_halves" else "madmom_key_accuracy"
     else:
-        rows, column = read(folder / "quick_scores.csv"), metric
+        rows, column = [r for f in folders for r in read(f / "quick_scores.csv")], metric
     out = {}
     for r in rows:
         if r[column] in ("", "nan"):
@@ -73,9 +96,10 @@ def main():
     for run, metric, m1, m0 in COMPARISONS:
         s = scores(run, metric)
         diff, lo, hi, up, down, n = paired_bootstrap(s[m1], s[m0], np.random.default_rng(SEED))
-        rows.append({"run": run, "metric": metric, "method": m1, "minus": m0, "clips": n, "diff": round(diff, 4),
+        name = run if isinstance(run, str) else "+".join(run)
+        rows.append({"run": name, "metric": metric, "method": m1, "minus": m0, "clips": n, "diff": round(diff, 4),
                      "lo": round(lo, 4), "hi": round(hi, 4), "clips_higher": up, "clips_lower": down})
-        print(f"{run:22s} {metric:14s} {m1:18s} - {m0:13s} {diff:+.3f} [{lo:+.3f}, {hi:+.3f}]  higher {up:2d} lower {down:2d}")
+        print(f"{name:22s} {metric:14s} {m1:18s} - {m0:13s} {diff:+.3f} [{lo:+.3f}, {hi:+.3f}]  higher {up:2d} lower {down:2d}")
     with open(RESULTS / "paired_bootstrap.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()

@@ -1,3 +1,7 @@
 method,runs,fad_inf,fad_model,reference,reference_transitions
-B2,120,0.30659,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
-B2+LoRA,120,0.285124,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2,120,0.307527,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+LoRA,120,0.283354,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud,120,0.317633,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud+LoRA,120,0.286145,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud+key,120,0.311462,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud+key+LoRA,120,0.28608,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300

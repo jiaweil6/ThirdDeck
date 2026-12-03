@@ -23,3 +23,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 .vscode/
+
+# papers stay out of the repo (proposal, midway, final report, poster, project page)
+docs/
+website/

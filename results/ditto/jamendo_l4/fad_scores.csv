@@ -1,0 +1,4 @@
+method,runs,fad_inf,fad_model,reference,reference_transitions
+B2,120,0.308895,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+B2+loud+key,120,0.323337,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300
+DITTO+loud+key-kw0.1,120,0.319599,clap-laion-music,data/djmix_split/fad_ref_g32_v2,300

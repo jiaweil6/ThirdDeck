@@ -1,0 +1,18 @@
+{
+  "method": "B2+s0.4",
+  "seeds": [
+    0
+  ],
+  "context_sec": 12.0,
+  "gap_beats": 32,
+  "splice_original_context": true,
+  "sigma": 0.4,
+  "steps": 8,
+  "cfg": 1.0,
+  "default_prompt": "TrackType: Music, VocalType: Instrumental",
+  "sa3_commit": "790793b",
+  "backend": "torch",
+  "lora": null,
+  "init": null,
+  "clip_list": "/Users/main/School/10-423/Project/ThirdDeck/configs/jamendo_val_clips.csv"
+}

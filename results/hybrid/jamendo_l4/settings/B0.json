@@ -1,0 +1,20 @@
+{
+  "method": "B0",
+  "clip_list": "configs/jamendo_clips.csv",
+  "seeds": [
+    0
+  ],
+  "context_sec": 12.0,
+  "gap_beats": 32,
+  "splice_original_context": true,
+  "tempo": "inside the gap both songs follow one ramp from A's BPM to B's (Rubber Band, R3)",
+  "crossover_hz": [
+    100.0,
+    200.0
+  ],
+  "bass_swap_fade_sec": 0.05,
+  "align_part": 0.75,
+  "align_search_beats": 0.5,
+  "min_beat_correlation": 0.1,
+  "taper_beats": 8
+}

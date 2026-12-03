@@ -1,0 +1,136 @@
+Note that running a local entrypoint in detached mode only keeps the last triggered Modal function alive after the parent process has been killed or disconnected.
+✓ Initialized. View run at 
+https://modal.com/apps/jiaweil6/main/ap-8o7afhvpY3kHsBjYj1VTfx
+✓ Created objects.
+├── ✓ Uploaded /Users/main/School/10-423/Project/ThirdDeck/scripts/modal_app.py
+├── ✓ Uploaded /Users/main/School/10-423/Project/ThirdDeck/configs
+├── ✓ Uploaded /Users/main/School/10-423/Project/ThirdDeck/scripts
+├── ✓ Uploaded /Users/main/School/10-423/Project/ThirdDeck/thirddeck
+├── ✓ Created Function download_weights.
+└── ✓ Created Function run.
+NVIDIA L4, 23034 MiB
+No module named 'flash_attn'
+flash_attn not installed, disabling Flash Attention
+No module named 'flash_attn'
+flash_attn varlen/bert_padding not available, disabling varlen attention
+A0 on tempo_near_key_near_01_full: 40.59 s clip, 16.63 s gap
+read the weights in 8 s
+/usr/local/lib/python3.12/site-packages/torch/nn/utils/weight_norm.py:143: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+  WeightNorm.apply(module, name, dim)
+
+[1ALoading weights:   0%|          | 0/134 [00:00<?, ?it/s]Loading weights: 100%|██████████| 134/134 [00:00<00:00, 1818.73it/s]
+E1201 03:44:16.171000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Runtime error during autotuning:
+E1201 03:44:16.171000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 131072, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:44:16.171000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Ignoring this choice.
+E1201 03:44:16.207000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Runtime error during autotuning:
+E1201 03:44:16.207000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 229504, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:44:16.207000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Ignoring this choice.
+E1201 03:44:16.241000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Runtime error during autotuning:
+E1201 03:44:16.241000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 164096, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:44:16.241000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Ignoring this choice.
+E1201 03:44:16.276000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Runtime error during autotuning:
+E1201 03:44:16.276000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 180352, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:44:16.276000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/0] Ignoring this choice.
+AUTOTUNE flex_attention(1x24x7429x64, 1x24x7429x64, 1x24x7429x64, 1x24x7429, 1x1x59, 1x1x59x59, 1x1x59, 1x1x59x59)
+  triton_flex_attention_5 174.4497 ms 100.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_0 236.0023 ms 73.9% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=32, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_1 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_2 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_3 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=2, num_warps=8
+  triton_flex_attention_4 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+SingleProcess AUTOTUNE benchmarking takes 3.5780 seconds and 32.6026 seconds precompiling for 6 choices
+  seed 0: 85.8 s
+  seed 1: 2.9 s
+  seed 2: 2.9 s
+A0 on tempo_near_key_near_01_party: 40.59 s clip, 16.63 s gap
+  seed 0: 2.9 s
+  seed 1: 2.9 s
+  seed 2: 2.9 s
+A0 on tempo_near_key_far_01_full: 38.27 s clip, 14.30 s gap
+E1201 03:45:17.366000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Runtime error during autotuning:
+E1201 03:45:17.366000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 131072, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:45:17.366000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Ignoring this choice.
+E1201 03:45:17.403000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Runtime error during autotuning:
+E1201 03:45:17.403000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 229504, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:45:17.403000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Ignoring this choice.
+E1201 03:45:17.436000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Runtime error during autotuning:
+E1201 03:45:17.436000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 164096, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:45:17.436000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Ignoring this choice.
+E1201 03:45:17.469000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Runtime error during autotuning:
+E1201 03:45:17.469000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 180352, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:45:17.469000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/1] Ignoring this choice.
+AUTOTUNE flex_attention(1x24x7004x64, 1x24x7004x64, 1x24x7004x64, 1x24x7004, 1x1x55, 1x1x55x55, 1x1x55, 1x1x55x55)
+  triton_flex_attention_11 159.2269 ms 100.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_6 206.0780 ms 77.3% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=32, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_7 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_8 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_9 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=2, num_warps=8
+  triton_flex_attention_10 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+SingleProcess AUTOTUNE benchmarking takes 2.8281 seconds and 31.7095 seconds precompiling for 6 choices
+  seed 0: 43.2 s
+  seed 1: 2.8 s
+  seed 2: 2.8 s
+A0 on tempo_near_key_far_01_party: 38.27 s clip, 14.30 s gap
+  seed 0: 2.8 s
+  seed 1: 2.8 s
+  seed 2: 2.8 s
+A0 on tempo_far_key_near_01_full: 39.75 s clip, 15.79 s gap
+E1201 03:46:17.684000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Runtime error during autotuning:
+E1201 03:46:17.684000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 131072, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:46:17.684000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Ignoring this choice.
+E1201 03:46:17.720000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Runtime error during autotuning:
+E1201 03:46:17.720000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 229504, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:46:17.720000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Ignoring this choice.
+E1201 03:46:17.753000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Runtime error during autotuning:
+E1201 03:46:17.753000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 164096, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:46:17.753000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Ignoring this choice.
+E1201 03:46:17.788000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Runtime error during autotuning:
+E1201 03:46:17.788000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 180352, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:46:17.788000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/2] Ignoring this choice.
+AUTOTUNE flex_attention(1x24x7276x64, 1x24x7276x64, 1x24x7276x64, 1x24x7276, 1x1x57, 1x1x57x57, 1x1x57, 1x1x57x57)
+  triton_flex_attention_17 171.4289 ms 100.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_12 223.0907 ms 76.8% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=32, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_13 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_14 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_15 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=2, num_warps=8
+  triton_flex_attention_16 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+SingleProcess AUTOTUNE benchmarking takes 3.0416 seconds and 31.5024 seconds precompiling for 6 choices
+  seed 0: 43.0 s
+  seed 1: 2.8 s
+  seed 2: 2.8 s
+A0 on tempo_far_key_near_01_party: 39.75 s clip, 15.79 s gap
+  seed 0: 2.8 s
+  seed 1: 2.8 s
+  seed 2: 2.8 s
+A0 on tempo_far_key_far_01_full: 39.47 s clip, 15.51 s gap
+E1201 03:47:18.598000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Runtime error during autotuning:
+E1201 03:47:18.598000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 131072, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:47:18.598000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Ignoring this choice.
+E1201 03:47:18.631000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Runtime error during autotuning:
+E1201 03:47:18.631000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 229504, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:47:18.631000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Ignoring this choice.
+E1201 03:47:18.661000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Runtime error during autotuning:
+E1201 03:47:18.661000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 164096, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:47:18.661000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Ignoring this choice.
+E1201 03:47:18.691000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Runtime error during autotuning:
+E1201 03:47:18.691000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] No valid triton configs. OutOfResources: out of resource: shared memory, Required: 180352, Hardware limit: 101376. Reducing block sizes or `num_stages` may help..
+E1201 03:47:18.691000 6 site-packages/torch/_inductor/select_algorithm.py:2100] [0/3] Ignoring this choice.
+AUTOTUNE flex_attention(1x24x7225x64, 1x24x7225x64, 1x24x7225x64, 1x24x7225, 1x1x57, 1x1x57x57, 1x1x57, 1x1x57x57)
+  triton_flex_attention_23 164.5179 ms 100.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_18 224.6851 ms 73.2% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=32, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_19 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=64, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_20 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+  triton_flex_attention_21 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=128, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=2, num_warps=8
+  triton_flex_attention_22 inf ms 0.0% BLOCKS_ARE_CONTIGUOUS=False, BLOCK_M=64, BLOCK_N=128, FLOAT32_PRECISION="'ieee'", GQA_SHARED_HEADS=1, HAS_FULL_BLOCKS=True, IS_DIVISIBLE=False, OUTPUT_LOGSUMEXP=False, PRESCALE_QK=False, QK_HEAD_DIM=64, QK_HEAD_DIM_ROUNDED=64, ROWS_GUARANTEED_SAFE=False, SAFE_HEAD_DIM=True, SM_SCALE=0.125, SPARSE_KV_BLOCK_SIZE=128, SPARSE_Q_BLOCK_SIZE=128, V_HEAD_DIM=64, V_HEAD_DIM_ROUNDED=64, WRITE_DQ=True, num_stages=3, num_warps=4
+SingleProcess AUTOTUNE benchmarking takes 2.9854 seconds and 31.8100 seconds precompiling for 6 choices
+  seed 0: 42.9 s
+  seed 1: 2.9 s
+  seed 2: 2.8 s
+A0 on tempo_far_key_far_01_party: 39.47 s clip, 15.51 s gap
+  seed 0: 2.9 s
+  seed 1: 2.9 s
+  seed 2: 2.9 s
+saved to outputs/cuda/jamendo-s0/A0
+[modal-client] 2026-11-30T22:47:57-0500 Timed out waiting for final app logs.
+✓ App completed. View run at 
+https://modal.com/apps/jiaweil6/main/ap-8o7afhvpY3kHsBjYj1VTfx
