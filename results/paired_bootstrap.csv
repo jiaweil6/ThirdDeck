@@ -68,3 +68,7 @@ hybrid/jamendo_l4,madmom_bars,DITTO+loud+key-kw0.1+B0init+s0.3,B0,40,0.024,-0.02
 hybrid/jamendo_l4,realism,DITTO+loud+key-kw0.1+B0init+s0.3,B0,40,0.0583,-0.075,0.2,9,9
 hybrid/jamendo_l4,key_acc,B2+loud+key+B0init+s0.4,B2+loud+key+B0init+s0.3,40,0.0052,-0.024,0.0333,15,16
 hybrid/jamendo_l4,beat_f1,B2+loud+key+B0init+s0.4,B2+loud+key+B0init+s0.3,40,-0.0335,-0.0787,0.0081,10,16
+hybrid/jamendo_l4,key_acc,DITTO+loud+key-kw0.1+B0init+s0.3,B2+B0init+s0.3,40,0.3938,0.3344,0.4521,39,1
+hybrid/jamendo_l4,beat_f1,DITTO+loud+key-kw0.1+B0init+s0.3,B2+B0init+s0.3,40,0.0056,-0.0096,0.0236,9,12
+hybrid/jamendo_l4,madmom_bars,DITTO+loud+key-kw0.1+B0init+s0.3,B2+B0init+s0.3,40,0.0615,0.0354,0.0885,22,4
+hybrid/jamendo_l4,realism,DITTO+loud+key-kw0.1+B0init+s0.3,B2+B0init+s0.3,40,0.0167,-0.0417,0.075,5,3

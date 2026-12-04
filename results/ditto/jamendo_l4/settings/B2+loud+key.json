@@ -33,5 +33,5 @@
   "key_xi": 0.1,
   "bar_beats": 4,
   "chroma_fft": 4096,
-  "clip_list": "/Users/main/School/10-423/Project/ThirdDeck/configs/jamendo_clips.csv"
+  "clip_list": "configs/jamendo_clips.csv"
 }

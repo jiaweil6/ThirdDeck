@@ -23,5 +23,5 @@
   "sa3_commit": "790793b",
   "backend": "torch",
   "lora": null,
-  "clip_list": "/Users/main/School/10-423/Project/ThirdDeck/configs/jamendo_clips.csv"
+  "clip_list": "configs/jamendo_clips.csv"
 }

@@ -53,6 +53,8 @@ COMPARISONS = [
     (HYB, "beat_f1", DITTO_B0, "B0"), (HYB, "key_acc", DITTO_B0, "B0"), (HYB, "madmom_halves", DITTO_B0, "B0"),
     (HYB, "madmom_bars", DITTO_B0, "B0"), (HYB, "realism", DITTO_B0, "B0"),
     (HYB, "key_acc", "B2+loud+key+B0init+s0.4", S1_B0), (HYB, "beat_f1", "B2+loud+key+B0init+s0.4", S1_B0),
+    # the final method against the same start with no losses: what our losses add under DITTO
+    *[(HYB, m, DITTO_B0, "B2+B0init+s0.3") for m in ("key_acc", "beat_f1", "madmom_bars", "realism")],
 ]
 
 

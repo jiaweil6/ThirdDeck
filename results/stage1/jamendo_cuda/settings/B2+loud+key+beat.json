@@ -42,5 +42,5 @@
   "beat_anchor": "cue",
   "beat_context_sec": 4.0,
   "beat_checkpoint": "final0",
-  "clip_list": "/Users/main/School/10-423/Project/ThirdDeck/configs/jamendo_clips.csv"
+  "clip_list": "configs/jamendo_clips.csv"
 }

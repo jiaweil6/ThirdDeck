@@ -27,3 +27,6 @@ __pycache__/
 # papers stay out of the repo (proposal, midway, final report, poster, project page)
 docs/
 website/
+
+# run logs (Modal call ids), kept local
+logs/

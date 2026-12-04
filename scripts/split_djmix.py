@@ -104,7 +104,9 @@ def main():
 
     # split file first, so a later failure doesn't lose it
     source_abs = source.resolve()
-    split = {"source": str(source_abs), "seed": args.seed, "per_mix": args.per_mix,
+    # repo-relative when it can be, so the committed split has no machine paths
+    shown = source_abs.relative_to(REPO_DIR) if source_abs.is_relative_to(REPO_DIR) else source_abs
+    split = {"source": str(shown), "seed": args.seed, "per_mix": args.per_mix,
              "heldout_mixes": heldout, "fad_files": [path.name for path in fad_files], "train_mixes": train_mixes}
     Path(args.split_file).write_text(json.dumps(split, indent=1) + "\n")
 

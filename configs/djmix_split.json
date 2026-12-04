@@ -1,5 +1,5 @@
 {
- "source": "/work/hdd/bjop/dliu12/thirddeck/data/djmix_finetune",
+ "source": "data/djmix_finetune",
  "seed": 0,
  "per_mix": 3,
  "heldout_mixes": [

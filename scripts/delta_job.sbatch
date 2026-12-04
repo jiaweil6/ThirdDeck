@@ -8,7 +8,7 @@
 # Flags before the script name override the ones below. Output goes to outputs/slurm-<job id>.out.
 # Check with `squeue -u $USER`, cancel with `scancel <job id>`.
 #
-#SBATCH --account=bjop-delta-gpu
+#SBATCH --account=<your-account>
 #SBATCH --partition=gpuA40x4
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
