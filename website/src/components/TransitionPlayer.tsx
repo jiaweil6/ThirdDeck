@@ -1,7 +1,7 @@
 // Plays one song pair under every method on a shared timeline: A | G | B regions, the 32 target beats, and the key
 // each half of G should be in. Switching methods keeps the playback position, so G can be compared directly.
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import data from "../data/demo.json";
 
 type Lane = { id: string; file: string; duration: number; beat_f1: number; key_acc: number; dropout: number; peaks: number[] };
@@ -212,7 +212,7 @@ export default function TransitionPlayer() {
     e.preventDefault();
   };
 
-  const onLanePointer = (e: PointerEvent<HTMLDivElement>, id: string) => {
+  const onLaneTap = (e: MouseEvent<HTMLDivElement>, id: string) => {
     if (id !== method) return switchTo(id);
     const box = e.currentTarget.getBoundingClientRect();
     seek(((e.clientX - box.left) / box.width) * axis);
@@ -222,6 +222,48 @@ export default function TransitionPlayer() {
   const inG = now >= g0 && now < g1;
   const pct = (t: number) => `${(t / axis) * 100}%`;
   const activeMethod = METHODS.find((m) => m.id === method)!;
+
+  const playButton = (size: string) => (
+    <button
+      onClick={() => (playing ? pause() : play())}
+      className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-[var(--td-accent)] text-white transition-colors duration-150 hover:bg-[var(--td-accent-hover)] active:scale-[0.97]`}
+      aria-label={playing ? "Pause" : "Play"}
+    >
+      {playing ? (
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z" fill="currentColor" /></svg>
+      )}
+    </button>
+  );
+  const status = (
+    <>
+      <span
+        key={inG ? beatIndex : "x"}
+        className={`h-2 w-2 shrink-0 rounded-full ${inG && playing ? "td-pulse" : ""}`}
+        style={{ background: inG ? COLOR[method] : "rgba(17, 24, 39, 0.3)" }}
+        aria-hidden="true"
+      />
+      {now < g0 && (
+        <span className="truncate">
+          Song A · <span className="font-mono-td">{fmt(g0 - now)}</span> to the transition
+        </span>
+      )}
+      {inG && (
+        <span className="truncate">
+          <span className="text-[var(--td-text)]">Transition</span> · beat{" "}
+          <span className="font-mono-td text-[var(--td-text)]">{String(Math.max(beatIndex, 1)).padStart(2, "0")}/32</span> · target{" "}
+          <span className="text-[var(--td-text)]">{beatIndex <= 16 ? ex.a.key : ex.b.key}</span>
+        </span>
+      )}
+      {now >= g1 && <span className="truncate">Song B · {ex.b.title}</span>}
+    </>
+  );
+  const toggleClass = (on: boolean) =>
+    `inline-flex items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap transition-colors duration-150 active:scale-[0.98] ${
+      on ? "border-[rgba(17,24,39,0.3)] bg-[var(--td-raised)] text-[var(--td-text)]" : "border-[var(--td-hairline)] text-[var(--td-text)] hover:border-[rgba(17,24,39,0.18)]"
+    }`;
+  const loopDot = <span className={`h-1.5 w-1.5 rounded-full ${loop ? "bg-[var(--td-accent)]" : "bg-[rgba(17,24,39,0.2)]"}`} aria-hidden="true" />;
 
   return (
     <div
@@ -252,7 +294,7 @@ export default function TransitionPlayer() {
                     }}
                     aria-pressed={on}
                     aria-label={`${t.label}, ${k.label.toLowerCase()}: ${e.a.title} into ${e.b.title}`}
-                    className={`min-w-0 rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150 ${
+                    className={`min-w-0 rounded-lg border px-2.5 py-1.5 text-left text-[13px] transition-colors duration-150 sm:px-3 sm:py-2 sm:text-sm ${
                       on
                         ? "border-[rgba(17,24,39,0.3)] bg-[var(--td-raised)] text-[var(--td-text)]"
                         : "border-[var(--td-hairline)] text-[var(--td-text-2)] hover:border-[rgba(17,24,39,0.18)] hover:text-[var(--td-text)]"
@@ -287,63 +329,26 @@ export default function TransitionPlayer() {
       </div>
 
       <div className="border-t border-[var(--td-hairline)] p-4 sm:p-6">
-        {/* transport and where we are */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-          <button
-            onClick={() => (playing ? pause() : play())}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--td-accent)] text-white transition-colors duration-150 hover:bg-[var(--td-accent-hover)] active:scale-[0.97]"
-            aria-label={playing ? "Pause" : "Play"}
-          >
-            {playing ? (
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z" fill="currentColor" /></svg>
-            )}
-          </button>
+        {/* transport and where we are; on phones this lives in the sticky bar at the bottom */}
+        <div className="hidden flex-wrap items-center gap-x-2 gap-y-3 sm:flex">
+          {playButton("h-10 w-10")}
           <span className="font-mono-td min-w-28 pl-1 text-sm whitespace-nowrap text-[var(--td-text-2)]">
             {fmt(now)} / {fmt(axis)}
           </span>
-          <button
-            onClick={() => seek(g0 - 2, true)}
-            className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--td-hairline)] px-3 text-sm text-[var(--td-text)] transition-colors duration-150 hover:border-[rgba(17,24,39,0.18)] active:scale-[0.98]"
-          >
+          <button onClick={() => seek(g0 - 2, true)} className={`h-8 ${toggleClass(false)}`}>
             Jump to transition
           </button>
-          <button
-            onClick={toggleLoop}
-            aria-pressed={loop}
-            className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm transition-colors duration-150 active:scale-[0.98] ${
-              loop ? "border-[rgba(17,24,39,0.3)] bg-[var(--td-raised)] text-[var(--td-text)]" : "border-[var(--td-hairline)] text-[var(--td-text)] hover:border-[rgba(17,24,39,0.18)]"
-            }`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${loop ? "bg-[var(--td-accent)]" : "bg-[rgba(17,24,39,0.2)]"}`} aria-hidden="true" />
+          <button onClick={toggleLoop} aria-pressed={loop} className={`h-8 ${toggleClass(loop)}`}>
+            {loopDot}
             Loop the transition
           </button>
           <p className="flex min-w-0 basis-full items-center gap-2 text-sm text-[var(--td-text-2)] lg:ml-auto lg:basis-auto" aria-live="off">
-            <span
-              key={inG ? beatIndex : "x"}
-              className={`h-2 w-2 shrink-0 rounded-full ${inG && playing ? "td-pulse" : ""}`}
-              style={{ background: inG ? COLOR[method] : "rgba(17, 24, 39, 0.3)" }}
-              aria-hidden="true"
-            />
-            {now < g0 && (
-              <span>
-                Song A · <span className="font-mono-td">{fmt(g0 - now)}</span> to the transition
-              </span>
-            )}
-            {inG && (
-              <span>
-                <span className="text-[var(--td-text)]">Transition</span> · beat{" "}
-                <span className="font-mono-td text-[var(--td-text)]">{String(Math.max(beatIndex, 1)).padStart(2, "0")}/32</span> · target{" "}
-                <span className="text-[var(--td-text)]">{beatIndex <= 16 ? ex.a.key : ex.b.key}</span>
-              </span>
-            )}
-            {now >= g1 && <span>Song B</span>}
+            {status}
           </p>
         </div>
 
         {/* the timeline: song labels, one lane per method, the key target, the axis */}
-        <div className="mt-6 grid gap-x-4 sm:grid-cols-[12rem_1fr]">
+        <div className="grid gap-x-4 sm:mt-6 sm:grid-cols-[12rem_1fr]">
           <div className="hidden sm:block" />
           <div className="relative mb-2 h-5 text-xs leading-4 sm:h-9">
             <div className="absolute top-0 left-0 min-w-0 pr-2" style={{ width: pct(g0) }}>
@@ -375,7 +380,7 @@ export default function TransitionPlayer() {
                 <button
                   onClick={() => switchTo(m.id)}
                   aria-pressed={on}
-                  className={`mt-3 block text-left transition-colors duration-150 sm:mt-0 sm:self-center sm:py-1 ${
+                  className={`mt-3 flex w-full items-baseline justify-between gap-3 text-left transition-colors duration-150 sm:mt-0 sm:block sm:self-center sm:py-1 ${
                     on ? "text-[var(--td-text)]" : "text-[var(--td-text-2)] hover:text-[var(--td-text)]"
                   }`}
                 >
@@ -383,7 +388,7 @@ export default function TransitionPlayer() {
                     <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COLOR[m.id] }} aria-hidden="true" />
                     <span className={on ? "font-medium" : ""}>{m.label}</span>
                   </span>
-                  <span className="font-mono-td mt-1 flex gap-3 pl-[18px] text-xs whitespace-nowrap text-[var(--td-muted)]">
+                  <span className="font-mono-td flex shrink-0 gap-3 text-xs whitespace-nowrap text-[var(--td-muted)] sm:mt-1 sm:pl-[18px]">
                     <span className="w-14">F1 {lane.beat_f1.toFixed(2)}</span>
                     <span>key {Math.round(lane.key_acc * 100)}%</span>
                     {lane.dropout ? <span className="text-[#c2410c]">dropout</span> : null}
@@ -393,7 +398,7 @@ export default function TransitionPlayer() {
                   className={`relative mt-1 cursor-pointer overflow-hidden rounded-md bg-[#f6f7f9] transition-opacity duration-150 sm:my-1 ${
                     on ? "ring-1 ring-[rgba(17,24,39,0.16)]" : "opacity-60 hover:opacity-90"
                   }`}
-                  onPointerDown={(e) => onLanePointer(e, m.id)}
+                  onClick={(e) => onLaneTap(e, m.id)}
                   role="presentation"
                 >
                   <Waveform lane={lane} ex={ex} color={COLOR[m.id]} axis={axis} />
@@ -438,6 +443,25 @@ export default function TransitionPlayer() {
               <span className="absolute right-0">{fmt(axis)}</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="sticky bottom-0 z-20 border-t border-[var(--td-hairline)] bg-white px-4 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgba(17,24,39,0.06)] sm:hidden">
+        <p className="flex min-w-0 items-center gap-2 text-xs text-[var(--td-text-2)]" aria-live="off">
+          {status}
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          {playButton("h-11 w-11")}
+          <span className="font-mono-td text-xs whitespace-nowrap text-[var(--td-text-2)] max-[399px]:hidden">
+            {fmt(now)} / {fmt(axis)}
+          </span>
+          <button onClick={() => seek(g0 - 2, true)} className={`ml-auto h-10 !px-2.5 ${toggleClass(false)}`}>
+            Jump to G
+          </button>
+          <button onClick={toggleLoop} aria-pressed={loop} aria-label="Loop the transition" className={`h-10 !px-2.5 ${toggleClass(loop)}`}>
+            {loopDot}
+            Loop G
+          </button>
         </div>
       </div>
 

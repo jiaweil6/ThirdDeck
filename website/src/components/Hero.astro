@@ -21,7 +21,7 @@ const stats = [
 ---
 
 <section id="top" class="bg-[var(--td-night)] text-[var(--td-night-text)]">
-  <div class="mx-auto max-w-5xl px-6 pt-6 pb-16 sm:px-8 sm:pb-24">
+  <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 sm:px-8 sm:pt-6 sm:pb-24">
     <div class="flex h-14 items-center justify-between gap-4">
       <span class="text-lg font-semibold">ThirdDeck</span>
       <nav class="flex items-center gap-5 text-sm text-[var(--td-night-text-2)]" aria-label="Site">
@@ -31,7 +31,7 @@ const stats = [
       </nav>
     </div>
 
-    <svg class="mx-auto mt-8 block w-full max-w-3xl select-none" viewBox="0 0 900 276" role="img" aria-label="Three turntables: deck A with the song going out, the third deck with new generated music, deck B with the song coming in">
+    <svg class="mx-auto mt-4 block w-full max-w-3xl select-none sm:mt-8" viewBox="0 0 900 276" role="img" aria-label="Three turntables: deck A with the song going out, the third deck with new generated music, deck B with the song coming in">
       {
         ticks.map((t) => (
           <rect x={t.x} y={t.bar ? 100 : 104} width="1.5" height={t.bar ? 20 : 12} rx="0.75" fill="rgba(238,240,245,0.28)" />
@@ -71,48 +71,48 @@ const stats = [
       </circle>
     </svg>
 
-    <div class="mt-16 grid gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-end">
+    <div class="mt-8 grid gap-10 sm:mt-16 sm:gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-end">
       <div>
-        <h1 class="text-[34px] leading-[1.08] font-medium tracking-[-0.025em] sm:text-5xl">
+        <h1 class="text-[30px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-5xl sm:leading-[1.08] sm:tracking-[-0.025em]">
           ThirdDeck: Steering a Music Diffusion Model to Mix Like a DJ
         </h1>
-        <p class="mt-4 max-w-xl text-lg leading-7 text-[var(--td-night-text-2)]">
+        <p class="mt-3 max-w-xl text-base leading-6 text-[var(--td-night-text-2)] sm:mt-4 sm:text-lg sm:leading-7">
           A third deck that writes the 32 beats between two songs
         </p>
-        <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-xl font-medium" aria-label="Authors">
+        <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-base font-medium sm:mt-8 sm:gap-x-8 sm:gap-y-2 sm:text-xl" aria-label="Authors">
           {authors.map((name) => <li>{name}</li>)}
         </ul>
-        <p class="mt-2 text-[15px] text-[var(--td-night-text-2)]">
+        <p class="mt-1 text-sm text-[var(--td-night-text-2)] sm:mt-2 sm:text-[15px]">
           Carnegie Mellon University · 10-423/623 Generative AI, Fall 2026
         </p>
-        <div class="mt-8 flex flex-wrap gap-3">
+        <div class="mt-6 flex gap-3 sm:mt-8">
           <a
             href="#listen"
-            class="inline-flex h-11 items-center rounded-lg bg-[var(--td-night-text)] px-5 font-medium text-[var(--td-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-colors duration-150 hover:bg-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
+            class="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-[var(--td-night-text)] px-5 sm:flex-none font-medium text-[var(--td-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-colors duration-150 hover:bg-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
           >
             Listen
           </a>
           <a
             href="https://github.com/jiaweil6/ThirdDeck"
-            class="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-[var(--td-night-raised)] px-5 font-medium text-[var(--td-night-text)] transition-colors duration-150 hover:border-white/20 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
+            class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 sm:flex-none bg-[var(--td-night-raised)] px-5 font-medium text-[var(--td-night-text)] transition-colors duration-150 hover:border-white/20 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z" fill="currentColor" /></svg>
-            Code on GitHub
+            <span class="sm:hidden">Code</span><span class="hidden sm:inline">Code on GitHub</span>
           </a>
         </div>
       </div>
 
-      <dl class="grid gap-6 border-t border-white/10 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+      <dl class="grid grid-cols-3 gap-x-4 gap-y-6 border-t border-white/10 pt-6 md:grid-cols-1 md:border-t-0 md:border-l md:pt-0 md:pl-8">
         {
           stats.map((s) => (
             <div>
-              <dt class="text-sm text-[var(--td-night-text-2)]">{s.label}</dt>
-              <dd class={`font-mono-td mt-1 text-3xl font-medium ${s.accent ? "text-[var(--td-teal)]" : ""}`}>{s.value}</dd>
-              <dd class="font-mono-td mt-1 text-xs text-[var(--td-night-muted)]">{s.ref}</dd>
+              <dt class="text-xs leading-4 text-[var(--td-night-text-2)] sm:text-sm sm:leading-5">{s.label}</dt>
+              <dd class={`font-mono-td mt-1 text-2xl font-medium sm:text-3xl ${s.accent ? "text-[var(--td-teal)]" : ""}`}>{s.value}</dd>
+              <dd class="font-mono-td mt-1 text-[11px] leading-4 text-[var(--td-night-muted)] sm:text-xs">{s.ref}</dd>
             </div>
           ))
         }
-        <p class="font-mono-td text-xs text-[var(--td-night-muted)]">Final method, 40 test transitions × 3 seeds</p>
+        <p class="font-mono-td col-span-3 text-xs text-[var(--td-night-muted)] md:col-span-1">Final method, 40 test transitions × 3 seeds</p>
       </dl>
     </div>
 

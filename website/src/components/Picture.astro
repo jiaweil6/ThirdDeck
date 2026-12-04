@@ -20,12 +20,15 @@ if (typeof src === "string") {
 }
 ---
 
-<AstroPicture
-  class={`rounded-lg max-h-[calc(100svh-3rem)] max-w-full w-full mx-auto ${invertInDarkMode ? "dark:invert" : ""}`}
-  src={image}
-  alt={alt}
-  layout="constrained"
-  formats={["avif"]}
-  priority={priority}
-  fit="contain"
-/>
+{/* tapping a figure opens it at full size, where phones can pinch-zoom the small text */}
+<a href={image.src} class="block w-full cursor-zoom-in" target="_blank" rel="noopener" aria-label={`Open full size: ${alt}`}>
+  <AstroPicture
+    class={`rounded-lg max-h-[calc(100svh-3rem)] max-w-full w-full mx-auto ${invertInDarkMode ? "dark:invert" : ""}`}
+    src={image}
+    alt={alt}
+    layout="constrained"
+    formats={["avif"]}
+    priority={priority}
+    fit="contain"
+  />
+</a>
