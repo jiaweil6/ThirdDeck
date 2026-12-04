@@ -1,0 +1,138 @@
+---
+// The paper's contents, from the page's own headings: a sticky sidebar on desktop, a sticky bar that opens on phones.
+// Three groups: front matter, the numbered sections (numbers hang left of one shared title edge), back matter.
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  variant: "sidebar" | "bar";
+}
+const { headings, variant } = Astro.props;
+const REPO = "https://github.com/jiaweil6/ThirdDeck";
+// one-line labels for subsections, by section number; anything missing falls back to the heading
+const SHORT: Record<string, string> = {
+  "3.1": "Model",
+  "3.2": "Stage 1: guidance",
+  "3.3": "Stage 2: LoRA",
+  "3.4": "Final method",
+  "5.1": "RQ1: musical losses",
+  "5.2": "RQ2: harder pairs",
+  "5.3": "RQ3: the LoRA",
+};
+
+const items = headings
+  .map((h) => {
+    const m = h.text.trim().match(/^(\d+(?:\.\d+)?)\s+(.*)$/);
+    const num = m ? m[1] : "";
+    const title = m ? m[2] : h.text.trim();
+    return { ...h, num, title, label: SHORT[num] ?? title };
+  })
+  .filter((h) => h.depth === 2 || h.num); // drop unnumbered subsections like "What to listen for"
+const firstNumbered = items.findIndex((h) => h.num);
+const lastNumbered = items.findLastIndex((h) => h.num);
+const groups = [items.slice(0, firstNumbered), items.slice(firstNumbered, lastNumbered + 1), items.slice(lastNumbered + 1)];
+const github = "M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z";
+---
+
+{
+  variant === "sidebar" ? (
+    <nav class="sticky top-0 max-h-screen overflow-y-auto pt-10 pb-12" aria-label="Contents">
+      <p class="pl-6 text-xs font-medium text-[var(--td-muted)]">Contents</p>
+      {groups.map((group, g) => (
+        <ol class={g === 0 ? "mt-3" : "mt-3 border-t border-[var(--td-hairline)] pt-3"}>
+          {group.map((h) => (
+            <li>
+              <a
+                href={`#${h.slug}`}
+                data-toc={h.slug}
+                data-depth={h.depth}
+                class={`relative flex items-center truncate transition-colors duration-150 hover:text-[var(--td-text)] aria-[current=true]:font-medium aria-[current=true]:text-[var(--td-text)] ${
+                  h.depth === 2 ? "h-8 pl-6 text-sm text-[var(--td-text-2)]" : "h-7 pl-9 text-[13px] text-[var(--td-muted)]"
+                }`}
+              >
+                {h.depth === 2 && h.num && <span class="font-mono-td absolute left-0 text-xs text-[var(--td-muted)]">{h.num}</span>}
+                {h.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      ))}
+      <div class="mt-3 grid gap-1 border-t border-[var(--td-hairline)] pt-4 text-sm">
+        <a href={REPO} class="relative flex h-8 items-center pl-6 text-[var(--td-text)] transition-colors duration-150 hover:text-[var(--td-accent)]">
+          <svg class="absolute left-0" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d={github} fill="currentColor" /></svg>
+          Code on GitHub
+        </a>
+        <a href="#top" class="flex h-8 items-center pl-6 text-[var(--td-muted)] transition-colors duration-150 hover:text-[var(--td-text)]">Back to top</a>
+      </div>
+    </nav>
+  ) : (
+    <div class="sticky top-0 z-30 border-b border-[var(--td-hairline)] bg-white lg:hidden">
+      <details data-toc-bar class="group">
+        <summary class="flex h-12 cursor-pointer list-none items-center justify-between gap-4 px-6 text-sm [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 truncate">
+            <span class="text-[var(--td-muted)]">Contents</span>
+            <span data-toc-current class="ml-2 font-medium text-[var(--td-text)]" />
+          </span>
+          <svg class="shrink-0 text-[var(--td-muted)] transition-transform duration-150 group-open:rotate-180" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </summary>
+        <div class="max-h-[70vh] overflow-y-auto border-t border-[var(--td-hairline)] px-6 pb-2">
+          {groups.map((group, g) => (
+            <ol class={g === 0 ? "pt-2" : "mt-2 border-t border-[var(--td-hairline)] pt-2"}>
+              {group
+                .filter((h) => h.depth === 2)
+                .map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`} data-toc={h.slug} data-depth="2" data-title={h.title} class="relative flex h-10 items-center pl-7 text-sm text-[var(--td-text-2)] aria-[current=true]:font-medium aria-[current=true]:text-[var(--td-text)]">
+                      {h.num && <span class="font-mono-td absolute left-0 text-xs text-[var(--td-muted)]">{h.num}</span>}
+                      {h.title}
+                    </a>
+                  </li>
+                ))}
+            </ol>
+          ))}
+          <a href={REPO} class="mt-2 flex h-10 items-center gap-3 border-t border-[var(--td-hairline)] pt-2 text-sm text-[var(--td-text)]">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={github} fill="currentColor" /></svg>
+            Code on GitHub
+          </a>
+        </div>
+      </details>
+    </div>
+  )
+}
+
+<script>
+  // Highlight what is being read: the last heading whose top has passed the upper part of the screen.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
+  const ids = new Set(links.map((l) => l.dataset.toc!));
+  // in page order, not link order: the phone bar lists only sections, before the sidebar
+  const heads = [...document.querySelectorAll<HTMLElement>("main h2[id], main h3[id]")].filter((h) => ids.has(h.id));
+  const sections = new Set(links.filter((l) => l.dataset.depth === "2").map((l) => l.dataset.toc));
+  const titles = new Map(links.filter((l) => l.dataset.title).map((l) => [l.dataset.toc, l.dataset.title]));
+  const label = document.querySelector("[data-toc-current]");
+  const bar = document.querySelector<HTMLDetailsElement>("[data-toc-bar]");
+
+  let active = "";
+  let queued = false;
+  const update = () => {
+    queued = false;
+    let id = "", section = "";
+    for (const h of heads) {
+      if (h.getBoundingClientRect().top > 120) break;
+      id = h.id;
+      if (sections.has(h.id)) section = h.id;
+    }
+    if (id === active) return;
+    active = id;
+    // a section stays marked while you read any of its subsections
+    for (const l of links) l.setAttribute("aria-current", String(l.dataset.depth === "2" ? l.dataset.toc === section : l.dataset.toc === id));
+    if (label) label.textContent = titles.get(section) ?? "";
+  };
+  window.addEventListener("scroll", () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  }, { passive: true });
+  update();
+  for (const l of links) l.addEventListener("click", () => bar && (bar.open = false));
+</script>

@@ -1,0 +1,263 @@
+---
+title: "ThirdDeck: Steering a Music Diffusion Model to Mix Like a DJ"
+theme: light
+favicon: favicon.svg
+description: Listen to song-to-song DJ transitions from a music diffusion model, steered with loudness and key losses. A 10-423 course project at Carnegie Mellon University.
+---
+
+import Figure from "./components/Figure.astro";
+import Picture from "./components/Picture.astro";
+import TwoColumns from "./components/TwoColumns.astro";
+import TransitionPlayer from "./components/TransitionPlayer.tsx";
+import songs from "../scripts/songs.json";
+
+import scene from "./assets/fig/scene.png";
+import task from "./assets/fig/task.png";
+import grid from "./assets/fig/grid.png";
+import arch from "./assets/fig/arch.png";
+import stage1 from "./assets/fig/stage1.png";
+import final from "./assets/fig/final.png";
+import stage2 from "./assets/fig/stage2.png";
+import experiments from "./assets/fig/experiments.png";
+import keyHandoff from "./assets/fig/key_handoff.png";
+import rq1Effects from "./assets/fig/rq1_effects.png";
+import keyLadder from "./assets/fig/key_ladder.png";
+import cells from "./assets/fig/cells.png";
+import hybrid from "./assets/fig/hybrid.png";
+import rq3Lora from "./assets/fig/rq3_lora.png";
+
+## Abstract
+
+When a DJ moves from one song to the next, both play together for a stretch, often 32 beats, while the DJ lines up the beats, keeps the keys from clashing and keeps the sound going. DJ apps can only time-stretch and crossfade the two songs. We treat the transition as audio inpainting with Stable Audio 3 Medium (SA3) and steer it in two ways: Stage 1 guides sampling with differentiable losses for loudness, beats and key, and Stage 2 fine-tunes a LoRA on 23,904 real DJ transitions. On 40 test transitions the key loss raises key accuracy by 14 points and the loudness loss removes SA3's dropouts, but guidance can't make SA3 follow a tempo ramp. Our final method time-stretches first and then guides: it starts SA3 from the crossfade at 30% noise and steers it with our loudness and key losses, optimized with DITTO's noise optimization. It keeps most of the crossfade's beats (beat F1 0.79 against 0.83) and raises key accuracy from 43% to 83%, at a cost in realism; from the same start without our losses, key accuracy stays at 44%. The LoRA learns only a little.
+
+<div id="listen" />
+
+## Audio demo
+
+Pick a song pair, press play, and follow the timeline: 12 seconds of song A, the 32-beat transition G, then 12 seconds of song B. Every method fills the same gap, so you can switch lanes mid-transition and hear what each one does with it.
+
+<div class="not-prose my-8">
+  <TransitionPlayer client:visible />
+</div>
+
+We didn't pick these by ear. Each is the first test pair in its tempo × key group whose songs' licences allow remixes, with seed 0, so some clips show our method at its worst: in full-song mode on the first pair, the final method lands fewer beats than the crossfade.
+
+### What to listen for
+
+<div class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="flex items-center gap-2 font-medium text-[var(--td-text)]"><span class="h-2.5 w-2.5 rounded-sm bg-[#d9a94f]"></span>Crossfade (B0)</div><p class="leading-7 text-[var(--td-text-2)]">What a DJ app does. Both songs are time-stretched onto the tempo ramp, so the beats line up by construction. But in the overlap both keys play at once, and when they clash it gets muddy.</p></div>
+  <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="flex items-center gap-2 font-medium text-[var(--td-text)]"><span class="h-2.5 w-2.5 rounded-sm bg-[#728ab9]"></span>SA3 baseline (B2)</div><p class="leading-7 text-[var(--td-text-2)]">New music in the gap, written by Stable Audio 3. It has no tempo input, so when the songs' tempos differ the beat drifts off the ramp, and the key can wander.</p></div>
+  <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="flex items-center gap-2 font-medium text-[var(--td-text)]"><span class="h-2.5 w-2.5 rounded-sm bg-[#50b9ae]"></span>Stage 1: loud + key</div><p class="leading-7 text-[var(--td-text-2)]">The same model, nudged at every sampling step to stay loud and sit in A's key for 4 bars, then in B's. Listen for the key handing over halfway through G.</p></div>
+  <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="flex items-center gap-2 font-medium text-[var(--td-text)]"><span class="h-2.5 w-2.5 rounded-sm bg-[#1f7f77]"></span>Final: loud + key via DITTO</div><p class="leading-7 text-[var(--td-text-2)]">The same loudness and key losses as Stage 1, started from the crossfade with only 30% noise so the beat grid survives. DITTO is the optimizer: it tunes SA3's noise until our losses go down. The cost is that some of the time-stretching artifacts come along.</p></div>
+</div>
+
+## <span class="td-num">1</span> Introduction
+
+When a DJ moves from one song to the next, both play together for a stretch, often 32 beats. A DJ app can only time-stretch and crossfade what the two songs already contain. Audio diffusion models can write new music, but take no tempo or key constraints. We ask whether one can fill the gap the way a DJ would, which means following three rules.
+
+<Figure>
+  <Picture slot="figure" src={scene} alt="Song A at 110 BPM and song B at 120 BPM with a question-mark gap between them: the gap must keep a beat that ramps from 110 to 120 BPM, hand the key from A major to C minor after 4 bars, and never go silent" />
+  <Fragment slot="caption">A real test pair: 110 → 120 BPM, A major → C minor</Fragment>
+</Figure>
+
+<ol class="not-prose my-8 grid gap-6 sm:grid-cols-3">
+  <li class="border-t border-[rgba(17,24,39,0.16)] pt-3"><span class="font-mono-td text-xs text-[var(--td-muted)]">01</span><div class="mt-1 font-medium text-[var(--td-text)]">Keep the beat</div><p class="mt-1 text-[15px] leading-6 text-[var(--td-text-2)]">32 beats on a tempo ramp from A's BPM to B's</p></li>
+  <li class="border-t border-[rgba(17,24,39,0.16)] pt-3"><span class="font-mono-td text-xs text-[var(--td-muted)]">02</span><div class="mt-1 font-medium text-[var(--td-text)]">Hand off the key</div><p class="mt-1 text-[15px] leading-6 text-[var(--td-text-2)]">A's key for the first 4 bars, then B's</p></li>
+  <li class="border-t border-[rgba(17,24,39,0.16)] pt-3"><span class="font-mono-td text-xs text-[var(--td-muted)]">03</span><div class="mt-1 font-medium text-[var(--td-text)]">Never go silent</div><p class="mt-1 text-[15px] leading-6 text-[var(--td-text-2)]">No half-second dropout anywhere in G</p></li>
+</ol>
+
+We steer a frozen model toward these rules and ask three research questions, answered in Section 5:
+
+<div class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <div class="grid gap-1 py-3 sm:grid-cols-[4rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">RQ1</span><p class="text-[var(--td-text)]">Do the musical losses improve transition quality?</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[4rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">RQ2</span><p class="text-[var(--td-text)]">Do the benefits of guidance grow with transition difficulty?</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[4rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">RQ3</span><p class="text-[var(--td-text)]">Does the LoRA improve SA3's transitions, alone and with Stage 1?</p></div>
+</div>
+
+**What's ours, and what we build on.** We use existing tools: Stable Audio 3 as the model, Levy et al.'s regenerate-a-crossfade recipe as our SA3 baseline, DITTO's noise optimization (Novack et al., 2024) as one way to apply our losses, and LoRA for fine-tuning. Our contribution is what makes them do DJ transitions: the loudness, key and beat losses, the training mask over real DJ transitions, the time-stretch-then-guide start, and the tempo × key test grid with paired evaluation.
+
+## <span class="td-num">2</span> Task and data
+
+The model gets 12 s of song A before its cue-out point and 12 s of song B after its cue-in point, and fills a 32-beat transition G between them. Both songs keep their tempos, so the tempo of G ramps from A's to B's. We test two cue modes: full-song mode joins A's outro to B after its intro, and party mode joins the end of A's loudest chorus to B's first chorus. Cue points snap to downbeats, and every method gets the same ones.
+
+<TwoColumns>
+  <Figure slot="left">
+    <Picture slot="figure" src={task} alt="Song A, then the gap filled with 15% crossfade and 85% noise, then song B; SA3 regenerates the gap in 8 steps to give the transition G" />
+    <Fragment slot="caption">The baseline start, after Levy et al.: SA3 regenerates a noised crossfade</Fragment>
+  </Figure>
+  <Figure slot="right">
+    <Picture slot="figure" src={grid} alt="2 by 2 grid of test pairs: tempo near or far apart by 10%, and keys sharing 6 to 7 or at most 5 of their 7 notes; 5 pairs per cell" />
+    <Fragment slot="caption">5 pairs per cell · near keys share 6–7 of their 7 notes</Fragment>
+  </Figure>
+</TwoColumns>
+
+We built the 20 test pairs on a 2 × 2 grid, tempos near or far apart and keys near or far apart, so we can ask whether our methods help more as transitions get harder. A separate validation set of 2 pairs per cell, with songs that appear in no test pair, is the only data we tuned on.
+
+<dl class="not-prose my-10 grid grid-cols-2 gap-x-6 gap-y-8 border-y border-[var(--td-hairline)] py-6 sm:grid-cols-4">
+  <div><dd class="font-mono-td text-[28px] leading-none font-medium text-[var(--td-text)]">50</dd><dt class="mt-2 text-sm leading-5 text-[var(--td-text-2)]">Creative Commons electronic tracks from MTG-Jamendo</dt></div>
+  <div><dd class="font-mono-td text-[28px] leading-none font-medium text-[var(--td-text)]">20</dd><dt class="mt-2 text-sm leading-5 text-[var(--td-text-2)]">test song pairs</dt></div>
+  <div><dd class="font-mono-td text-[28px] leading-none font-medium text-[var(--td-text)]">40</dd><dt class="mt-2 text-sm leading-5 text-[var(--td-text-2)]">transitions, each pair in both cue modes</dt></div>
+  <div><dd class="font-mono-td text-[28px] leading-none font-medium text-[var(--td-text)]">3</dd><dt class="mt-2 text-sm leading-5 text-[var(--td-text-2)]">seeds per method, every comparison paired</dt></div>
+</dl>
+
+## <span class="td-num">3</span> Method
+
+We keep Stable Audio 3 frozen and steer it from outside: with losses at sampling time (Stage 1), with a small adapter trained on real DJ mixes (Stage 2), and, in our final method, from a better starting point.
+
+### <span class="td-num">3.1</span> Stable Audio 3, kept frozen
+
+Our model is Stable Audio 3 Medium (SA3), a 1.4-billion-parameter diffusion transformer that works on compressed audio, one latent frame per 93 ms. It was post-trained to sample in only 8 steps, which makes steering at every step affordable. Our baseline, B2, follows Levy et al.: the gap starts as 15% crossfade and 85% noise, and SA3 regenerates it while keeping A and B as context.
+
+<Figure>
+  <Picture slot="figure" src={arch} alt="Inside SA3 Medium: latent frames of A, masked G and B go into a frozen 24-block DiT conditioned on the prompt, timestep and clip length; the clean estimate x-hat-0 is decoded to G-hat; Stage 1 losses on G-hat nudge x-hat-0; Stage 2 adds a LoRA" />
+  <Fragment slot="caption">Teal, Stage 1: guidance at sampling time · Pink, Stage 2: a LoRA fine-tuned on real DJ mixes</Fragment>
+</Figure>
+
+### <span class="td-num">3.2</span> Stage 1: guidance with music losses
+
+At each of SA3's 8 steps, the model predicts the finished transition, $\hat{x}_0$. We decode that guess to audio, score it with differentiable music losses, and take one small normalized gradient step on $\hat{x}_0$, back through the decoder. Then fresh noise goes in for the next step.
+
+<Figure>
+  <Picture slot="figure" src={stage1} alt="Stage 1 loop: noisy latent x_t goes through the frozen SA3 DiT to x-hat-0, through the decoder to G-hat; loudness, beat and key losses on G-hat send a gradient back through the decoder that nudges x-hat-0; repeat 7 times" />
+</Figure>
+
+<div class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">Loudness</div><p class="text-[var(--td-text-2)]">Penalizes any 400 ms window that gets too quiet</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">Key</div><p class="text-[var(--td-text-2)]">Compares each bar's chroma to A's key for 4 bars, then B's</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">Beat</div><p class="text-[var(--td-text-2)]">A neural beat tracker, Beat This!, pushes beats toward the ramp</p></div>
+</div>
+
+### <span class="td-num">3.3</span> Stage 2: a LoRA on real DJ transitions
+
+From real DJ mixes we cut 23,904 transitions, each with the outgoing song, the transition and the incoming song. We mask the transition and fine-tune a small rank-16 LoRA so SA3 learns to fill it from the context, with the loss on the masked part only. We dropped every clip that shares a song with our evaluation references.
+
+<Figure>
+  <Picture slot="figure" src={stage2} alt="Stage 2: song A, masked transition, song B go into SA3 DiT and text encoder, frozen, plus a trained LoRA; a masked flow-matching loss updates the LoRA only" />
+</Figure>
+
+### <span class="td-num">3.4</span> Final method: time-stretch, then guide
+
+Stage 1 can't make SA3 follow a tempo ramp, but the crossfade gets the beats right by construction. So the final method starts from the crossfade with only 30% noise, so its beats survive, and then steers the key with the same losses as Stage 1. Only the optimizer changes. Instead of nudging each step, we use DITTO's approach (Novack et al., 2024): the starting noise and the 7 re-noise draws are free parameters, and Adam updates them 20 times through all 8 steps to lower our losses, so nothing gets undone by the next re-noise. Without our losses DITTO has nothing to optimize.
+
+<Figure>
+  <Picture slot="figure" src={final} alt="Final method: 1, B0 time-stretches and crossfades; 2, start from 70% B0 plus 30% noise z; 3, the frozen DiT runs 8 steps; our loss, loudness plus 0.1 times key, sends its gradient back through all 8 steps to the DITTO optimizer, which updates the noise z and the re-noise draws" />
+  <Fragment slot="caption">Teal is ours: the losses and their gradient. DITTO (Novack et al., 2024) is the optimizer that turns that gradient into updates of SA3's noises.</Fragment>
+</Figure>
+
+## <span class="td-num">4</span> Experiments
+
+We compare against three baselines and add our losses to B2 one at a time, so each step shows what that one loss adds. The LoRA is tested alone and with Stage 1.
+
+<Figure>
+  <Picture slot="figure" src={experiments} alt="Baselines B0 beat-matched crossfade, B1 DJtransGAN, B2 SA3 regenerating a noised crossfade; our Stage 1 losses added one at a time, our Stage 2 LoRA, and DITTO; metrics: dropout, beat F1, key accuracy, realism and FAD" />
+  <Fragment slot="caption">Baselines, our methods, and the five metrics</Fragment>
+</Figure>
+
+<div class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">B0, crossfade</div><p class="text-[var(--td-text-2)]">Both songs time-stretched onto the tempo ramp, crossfaded, with the bass swapped at the middle beat. No AI</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">B1, DJtransGAN</div><p class="text-[var(--td-text-2)]">A GAN that learns DJ mixing effects (Chen et al.), results in the report</p></div>
+  <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">B2, SA3 baseline</div><p class="text-[var(--td-text-2)]">SA3 regenerating a noised crossfade, as in Levy et al.</p></div>
+</div>
+
+We score only the generated transition. Dropout counts any silence of half a second. Beat F1 compares the detected beats with the intended tempo ramp. Key accuracy is the share of bars in the target key. Realism asks whether a transition sits among real DJ transitions, and FAD compares the whole set with them. Every result is a paired difference on the same clip and seed, with a 95% bootstrap interval over the 40 clips, and scoring uses different beat and key detectors from the losses, so a method can't win by fooling its own detector. Every SA3 method ran on NVIDIA L4 GPUs, and the LoRA trained on one NVIDIA GH200.
+
+<div id="results" />
+
+## <span class="td-num">5</span> Results
+
+### <span class="td-num">5.1</span> RQ1: the losses fix key and silence, not beats
+
+The key loss adds 14 points of key accuracy [11, 17], better on 38 of 40 clips, with realism unchanged, and it held on all three GPU setups we ran. An independent detector, madmom, hears only about a quarter of that gain, so part of it is the sample tuning itself to our detector. DITTO, with the same losses, lifts key accuracy further, from 58% to 73%, better on 31 of 40 clips. The loudness and key losses also remove the silent dropouts. Beats fail: the beat loss barely moves beat F1 and costs 7 points of realism, because SA3 has no tempo input.
+
+<TwoColumns>
+  <Figure slot="left">
+    <Picture slot="figure" src={keyHandoff} alt="Key heatmap over 8 bars for one clip: B2 has 3 of 8 bars on target, with the key loss 7 of 8" />
+    <Fragment slot="caption">One clip, as the key loss's detector hears it · teal boxes mark the target key</Fragment>
+  </Figure>
+  <Figure slot="right">
+    <Picture slot="figure" src={rq1Effects} alt="Paired changes: key loss raises key accuracy by 14 points; loud plus key gives 4 points fewer silences; beat loss raises beat F1 by 2 points, interval crossing zero; beat loss lowers realism by 7 points" />
+    <Fragment slot="caption">Paired change with 95% interval · hollow bars could be zero</Fragment>
+  </Figure>
+</TwoColumns>
+
+<Figure>
+  <Picture slot="figure" src={keyLadder} alt="Key accuracy by Essentia: B2 38%, Stage 1 58%, DITTO 73%; by madmom: 22%, 26%, 30%" />
+  <Fragment slot="caption">Left, the loss's own chroma · right, an independent detector that agrees in direction, by less</Fragment>
+</Figure>
+
+### <span class="td-num">5.2</span> RQ2: time-stretch for tempo, guide for key
+
+Guidance helps most when the keys clash. There the crossfade plays both keys at once, and the detector hears neither: only about 1 bar in 5 lands in the target key. But once the tempos differ, every SA3 version lands only about a third of the beats, while the crossfade hits nearly all of them. So the final method combines the two. It keeps nearly all of the crossfade's beats, beat F1 0.79 against 0.83, and nearly doubles its key accuracy, from 43% to 83% (+40 points [33, 47]), with no silences. The losses are what fix the key: from the same start without them, key accuracy stays at 44%, near the crossfade's own; with them it reaches 83% (+39 points [33, 45], better on 39 of 40 clips), with beat F1 unchanged. Optimizing them with DITTO adds 11 of those points [7, 15] over nudging each step, and an independent detector, madmom, agrees by less (+6 points [4, 9]). The cost is realism: FAD rises from 0.32 to 0.44, near the crossfade's own 0.39.
+
+<Figure>
+  <Picture slot="figure" src={cells} alt="Beat F1 and key accuracy per tempo by key cell for B0, B2, loud plus key, and loud plus key plus beat: time-stretching wins beats at far tempo; guided diffusion wins key in the near-tempo far-key cell" />
+  <Fragment slot="caption">5 pairs per cell × 2 cue modes × 3 seeds: directions, not proof</Fragment>
+</Figure>
+
+<Figure>
+  <Picture slot="figure" src={hybrid} alt="Beat F1, key accuracy and FAD: crossfade 0.83, 43%, 0.39; Stage 1 from crossfade 0.53, 58%, 0.32; Stage 1 from B0 0.77, 72%, 0.42; final method, loud plus key via DITTO from B0, 0.79, 83%, 0.44" />
+  <Fragment slot="caption">All 40 test clips × 3 seeds, the crossfade once per clip · lower FAD is closer to real DJ transitions</Fragment>
+</Figure>
+
+### <span class="td-num">5.3</span> RQ3: the LoRA learns a little, too little to hear
+
+Alone, the LoRA takes SA3's dropouts from 4.2% to zero, while beats, key and realism stay within chance. On top of Stage 1 it adds nothing: the loudness loss already removes the dropouts. Its training loss looked flat, but on 164 held-out real transitions, scored with the same noise for each checkpoint, its loss is 2.6% lower than the untrained model's on 40 of 41 batches. All of that gain comes in the first 500 steps.
+
+<Figure>
+  <div slot="figure" class="mx-auto max-w-xl"><Picture src={rq3Lora} alt="Dropouts: B2 4.2%, with LoRA 0, Stage 1 0, Stage 1 with LoRA 0; key accuracy: 38, 34, 51, 49 percent" /></div>
+  <Fragment slot="caption">Alone, the LoRA removes B2's dropouts, and with Stage 1 (S1) it changes nothing · 40 clips × 3 seeds on one GH200</Fragment>
+</Figure>
+
+## <span class="td-num">6</span> Conclusion
+
+<ol class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <li class="grid items-baseline gap-1 py-4 sm:grid-cols-[3rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">01</span><p class="leading-7 text-[var(--td-text-2)]"><span class="font-medium text-[var(--td-text)]">Our losses steer a frozen model's key.</span> From the same start they take key accuracy from 44% to 83%. Optimizing them with DITTO gets further than nudging each step.</p></li>
+  <li class="grid items-baseline gap-1 py-4 sm:grid-cols-[3rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">02</span><p class="leading-7 text-[var(--td-text-2)]"><span class="font-medium text-[var(--td-text)]">Time-stretch first, then guide.</span> A low-noise start from the crossfade keeps its beats, and guidance adds the key handoff.</p></li>
+  <li class="grid items-baseline gap-1 py-4 sm:grid-cols-[3rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">03</span><p class="leading-7 text-[var(--td-text-2)]"><span class="font-medium text-[var(--td-text)]">The LoRA learns only a little.</span> Its held-out loss is 2.6% lower, too little to move our metrics.</p></li>
+  <li class="grid items-baseline gap-1 py-4 sm:grid-cols-[3rem_1fr]"><span class="font-mono-td text-sm text-[var(--td-muted)]">04</span><p class="leading-7 text-[var(--td-text-2)]"><span class="font-medium text-[var(--td-text)]">Limits.</span> 5 pairs per cell show directions, not proof. The final method's realism cost, FAD 0.44, needs a listening test and far more pairs.</p></li>
+</ol>
+
+The code, scoring scripts and result files are on [GitHub](https://github.com/jiaweil6/ThirdDeck).
+
+## Authors and contributions
+
+<div class="not-prose my-8 grid gap-8 sm:grid-cols-3 sm:gap-6">
+  <div class="border-t border-[rgba(17,24,39,0.16)] pt-4"><div class="text-lg font-medium text-[var(--td-text)]">Jiawei Liu</div><div class="text-sm text-[var(--td-muted)]">Carnegie Mellon University</div><p class="mt-3 text-[15px] leading-6 text-[var(--td-text-2)]">Sampling: SA3, the B2 and A0 baselines and Stage 1 guidance, and Stage 2 from December 1</p></div>
+  <div class="border-t border-[rgba(17,24,39,0.16)] pt-4"><div class="text-lg font-medium text-[var(--td-text)]">Justin Wang</div><div class="text-sm text-[var(--td-muted)]">Carnegie Mellon University</div><p class="mt-3 text-[15px] leading-6 text-[var(--td-text-2)]">Evaluation: the test pairs, B0, B1, all metrics and the listening test</p></div>
+  <div class="border-t border-[rgba(17,24,39,0.16)] pt-4"><div class="text-lg font-medium text-[var(--td-text)]">Lehao Zhu</div><div class="text-sm text-[var(--td-muted)]">Carnegie Mellon University</div><p class="mt-3 text-[15px] leading-6 text-[var(--td-text-2)]">Data, and Stage 2 until December 1</p></div>
+</div>
+
+A course project for 10-423/623 Generative AI at Carnegie Mellon University, Fall 2026.
+
+## Human work and AI use
+
+<div class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)]">
+  <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">Ours</div><p class="leading-7 text-[var(--td-text-2)]">The task, the three losses and their equations, the baselines, the test grid and metrics, every decision in our research log, and the conclusions.</p></div>
+  <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">AI-assisted</div><p class="leading-7 text-[var(--td-text-2)]">Claude Code (Claude Opus 5.5) wrote most of the code from our equations, ran experiments, and drafted figures, text and this page, which we checked and edited. Claude helped with the literature search, and we checked every citation.</p></div>
+  <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6"><div class="font-medium text-[var(--td-text)]">How we checked</div><p class="leading-7 text-[var(--td-text-2)]">A scoring audit before the final runs, a second GPU backend that repeated the laptop's findings, paired 95% intervals, and scoring detectors independent of the losses.</p></div>
+</div>
+
+## Citation
+
+```bibtex
+@misc{liu2026thirddeck,
+  title  = {ThirdDeck: Steering a Music Diffusion Model to Mix Like a DJ},
+  author = {Liu, Jiawei and Wang, Justin and Zhu, Lehao},
+  year   = {2026},
+  note   = {Course project, 10-423/623 Generative AI, Carnegie Mellon University},
+  url    = {https://davidliu.io/ThirdDeck/}
+}
+```
+
+## Music credits
+
+All songs are from the [MTG-Jamendo dataset](https://mtg.github.io/mtg-jamendo-dataset/) and are used under their Creative Commons licences, which all allow non-commercial remixes. Each clip contains 12 s excerpts of two songs plus generated music.
+
+<ul class="not-prose my-6 divide-y divide-[var(--td-hairline)] border-y border-[var(--td-hairline)] text-[15px]">
+  {Object.values(songs).map((s) => (
+    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+      <span><a class="text-[var(--td-text)] underline decoration-[rgba(17,24,39,0.25)] underline-offset-4 transition-colors duration-150 hover:decoration-[var(--td-text)]" href={s.jamendo_url}>{s.title}</a> <span class="text-[var(--td-text-2)]">· {s.artist}</span></span>
+      <a class="font-mono-td text-xs text-[var(--td-muted)] underline decoration-[rgba(17,24,39,0.2)] underline-offset-4 hover:text-[var(--td-text)]" href={s.licence_url}>CC {s.licence.split("/")[0].toUpperCase()} {s.licence.split("/").slice(1).join(" ")}</a>
+    </li>
+  ))}
+</ul>

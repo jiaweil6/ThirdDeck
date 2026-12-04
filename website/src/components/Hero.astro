@@ -1,0 +1,244 @@
+---
+// Opening band: the three decks (A, the generated third deck, B) joined by the 32-beat ruler, then the claim and
+// the headline numbers. Easter egg: drag the middle deck to scratch it.
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const decks = [
+  { id: "a", x: 150, r: 70, color: "var(--td-a)", name: "Deck A", sub: "song going out" },
+  { id: "third", x: 450, r: 92, color: "var(--td-teal)", name: "Third deck", sub: "new music, generated" },
+  { id: "b", x: 750, r: 70, color: "var(--td-b)", name: "Deck B", sub: "song coming in" },
+];
+// 16 beats from deck A to the third deck, 16 more to deck B; every 4th beat starts a bar
+const ticks = [
+  ...Array.from({ length: 16 }, (_, i) => ({ x: 232 + i * 8.6, bar: i % 4 === 0 })),
+  ...Array.from({ length: 16 }, (_, i) => ({ x: 552 + i * 8.6, bar: i % 4 === 0 })),
+];
+const authors = ["Jiawei Liu", "Justin Wang", "Lehao Zhu"];
+const stats = [
+  { value: "0.79", label: "beat F1 on the tempo ramp", ref: "vs 0.53 with guidance alone" },
+  { value: "83%", label: "of bars in the target key", ref: "vs 43% for the crossfade", accent: true },
+  { value: "0", label: "silent dropouts", ref: "vs 5% of transitions for SA3 alone" },
+];
+---
+
+<section id="top" class="bg-[var(--td-night)] text-[var(--td-night-text)]">
+  <div class="mx-auto max-w-5xl px-6 pt-6 pb-16 sm:px-8 sm:pb-24">
+    <div class="flex h-14 items-center justify-between gap-4">
+      <span class="text-lg font-semibold">ThirdDeck</span>
+      <nav class="flex items-center gap-5 text-sm text-[var(--td-night-text-2)]" aria-label="Site">
+        <a href="#audio-demo" class="transition-colors duration-150 hover:text-[var(--td-night-text)]">Demo</a>
+        <a href="#abstract" class="transition-colors duration-150 hover:text-[var(--td-night-text)]">Paper</a>
+        <a href="https://github.com/jiaweil6/ThirdDeck" class="transition-colors duration-150 hover:text-[var(--td-night-text)]">Code</a>
+      </nav>
+    </div>
+
+    <svg class="mx-auto mt-8 block w-full max-w-3xl select-none" viewBox="0 0 900 276" role="img" aria-label="Three turntables: deck A with the song going out, the third deck with new generated music, deck B with the song coming in">
+      {
+        ticks.map((t) => (
+          <rect x={t.x} y={t.bar ? 100 : 104} width="1.5" height={t.bar ? 20 : 12} rx="0.75" fill="rgba(238,240,245,0.28)" />
+        ))
+      }
+      {
+        decks.map((d) => (
+          <g>
+            <circle cx={d.x} cy="110" r={d.r} fill="var(--td-night-card)" stroke="rgba(238,240,245,0.12)" stroke-width="1.5" />
+            <g data-platter={d.id} style={`transform-origin: ${d.x}px 110px`}>
+              {[0.9, 0.78, 0.66, 0.54].map((k) => (
+                <circle cx={d.x} cy="110" r={d.r * k} fill="none" stroke="rgba(238,240,245,0.06)" stroke-width="1.5" />
+              ))}
+              <circle cx={d.x} cy="110" r={d.r * 0.34} fill={d.color} />
+              <rect x={d.x - 1.5} y={110 - d.r * 0.34 + 4} width="3" height={d.r * 0.16} rx="1.5" fill="var(--td-night)" />
+            </g>
+            <circle cx={d.x} cy="110" r="3.5" fill="var(--td-night)" />
+            <text x={d.x} y={110 + d.r + 30} text-anchor="middle" fill="var(--td-night-text)" font-size="19" font-weight="500">
+              {d.name}
+            </text>
+            <text x={d.x} y={110 + d.r + 54} text-anchor="middle" fill="var(--td-night-muted)" font-size="16">
+              {d.sub}
+            </text>
+          </g>
+        ))
+      }
+      <circle
+        data-scratch
+        data-src={`${base}/audio/scratch.mp3`}
+        cx="450"
+        cy="110"
+        r="92"
+        fill="transparent"
+        class="cursor-grab touch-none active:cursor-grabbing"
+      >
+        <title>Drag to scratch</title>
+      </circle>
+    </svg>
+
+    <div class="mt-16 grid gap-12 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-end">
+      <div>
+        <h1 class="text-[34px] leading-[1.08] font-medium tracking-[-0.025em] sm:text-5xl">
+          ThirdDeck: Steering a Music Diffusion Model to Mix Like a DJ
+        </h1>
+        <p class="mt-4 max-w-xl text-lg leading-7 text-[var(--td-night-text-2)]">
+          A third deck that writes the 32 beats between two songs
+        </p>
+        <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-xl font-medium" aria-label="Authors">
+          {authors.map((name) => <li>{name}</li>)}
+        </ul>
+        <p class="mt-2 text-[15px] text-[var(--td-night-text-2)]">
+          Carnegie Mellon University · 10-423/623 Generative AI, Fall 2026
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a
+            href="#listen"
+            class="inline-flex h-11 items-center rounded-lg bg-[var(--td-night-text)] px-5 font-medium text-[var(--td-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-colors duration-150 hover:bg-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
+          >
+            Listen
+          </a>
+          <a
+            href="https://github.com/jiaweil6/ThirdDeck"
+            class="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-[var(--td-night-raised)] px-5 font-medium text-[var(--td-night-text)] transition-colors duration-150 hover:border-white/20 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--td-night-text)]"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z" fill="currentColor" /></svg>
+            Code on GitHub
+          </a>
+        </div>
+      </div>
+
+      <dl class="grid gap-6 border-t border-white/10 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+        {
+          stats.map((s) => (
+            <div>
+              <dt class="text-sm text-[var(--td-night-text-2)]">{s.label}</dt>
+              <dd class={`font-mono-td mt-1 text-3xl font-medium ${s.accent ? "text-[var(--td-teal)]" : ""}`}>{s.value}</dd>
+              <dd class="font-mono-td mt-1 text-xs text-[var(--td-night-muted)]">{s.ref}</dd>
+            </div>
+          ))
+        }
+        <p class="font-mono-td text-xs text-[var(--td-night-muted)]">Final method, 40 test transitions × 3 seeds</p>
+      </dl>
+    </div>
+
+
+  </div>
+</section>
+
+<script>
+  // Scratch the third deck: the platter follows the pointer, and the audio read head follows the platter, so dragging
+  // forward, back, fast or slow plays the clip the way a record would. One turn is 1.8 s, as at 33 1/3 rpm.
+  const REV_SECONDS = 1.8;
+  const WORKLET = `
+    class Scratch extends AudioWorkletProcessor {
+      constructor(options) {
+        super();
+        const { left, right, rate } = options.processorOptions;
+        Object.assign(this, { left, right, rate, n: left.length, pos: 0, target: 0, active: 0, gain: 0, amp: 0 });
+        this.port.onmessage = ({ data }) => {
+          if ("target" in data) { this.target = data.target * this.rate; if (data.jump) this.pos = this.target; }
+          if ("active" in data) this.active = data.active ? 1 : 0;
+        };
+      }
+      process(_, outputs) {
+        const [L, R] = outputs[0];
+        for (let i = 0; i < L.length; i++) {
+          const prev = this.pos;
+          this.pos += (this.target - this.pos) * 0.0025;
+          // silent when the record is held still, so it never sits on a DC offset
+          this.amp += (Math.min(1, Math.abs(this.pos - prev) * 3) - this.amp) * 0.002;
+          this.gain += (this.active - this.gain) * 0.001;
+          let p = this.pos % this.n;
+          if (p < 0) p += this.n;
+          const k = Math.floor(p), f = p - k, k2 = (k + 1) % this.n, g = this.gain * this.amp;
+          L[i] = (this.left[k] * (1 - f) + this.left[k2] * f) * g;
+          if (R) R[i] = (this.right[k] * (1 - f) + this.right[k2] * f) * g;
+        }
+        return true;
+      }
+    }
+    registerProcessor("td-scratch", Scratch);
+  `;
+
+  const hit = document.querySelector<SVGCircleElement>("[data-scratch]");
+  const platter = document.querySelector<SVGGElement>("[data-platter='third']");
+
+  if (hit && platter && "AudioWorkletNode" in window) {
+    let ctx: AudioContext | null = null;
+    let node: AudioWorkletNode | null = null;
+    let loading: Promise<void> | null = null;
+    let angle = 0, last = 0, lastTime = 0, velocity = 0, dragging = false, moving = false, frame = 0;
+
+    const send = (data: object) => node?.port.postMessage(data);
+    const render = () => {
+      platter.style.transform = `rotate(${angle}deg)`;
+      send({ target: (angle / 360) * REV_SECONDS });
+    };
+    const pointerAngle = (e: PointerEvent) => {
+      const box = hit.getBoundingClientRect();
+      return (Math.atan2(e.clientY - (box.top + box.height / 2), e.clientX - (box.left + box.width / 2)) * 180) / Math.PI;
+    };
+
+    const load = async () => {
+      ctx = new AudioContext();
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "playback"; // play even with the iPhone's silent switch on
+      const module = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+      const [buffer] = await Promise.all([
+        fetch(hit.dataset.src!).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)),
+        ctx.audioWorklet.addModule(module),
+      ]);
+      const left = buffer.getChannelData(0);
+      const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+      node = new AudioWorkletNode(ctx, "td-scratch", {
+        outputChannelCount: [2],
+        processorOptions: { left, right, rate: ctx.sampleRate },
+      });
+      node.connect(ctx.destination);
+      send({ target: (angle / 360) * REV_SECONDS, jump: true, active: moving });
+    };
+
+    hit.addEventListener("pointerdown", (e) => {
+      hit.setPointerCapture(e.pointerId);
+      cancelAnimationFrame(frame);
+      dragging = moving = true;
+      last = pointerAngle(e);
+      lastTime = performance.now();
+      velocity = 0;
+      loading ??= load().catch(() => undefined);
+      ctx?.resume();
+      send({ active: true });
+    });
+
+    hit.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const a = pointerAngle(e);
+      let delta = a - last;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      const now = performance.now();
+      velocity = 0.6 * velocity + 0.4 * (delta / Math.max(now - lastTime, 1)) * 1000;
+      angle += delta;
+      last = a;
+      lastTime = now;
+      render();
+    });
+
+    // let go: the platter coasts and winds down, and the sound slows with it
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      let prev = performance.now();
+      const coast = (now: number) => {
+        const dt = Math.max(now - prev, 0) / 1000;
+        prev = now;
+        velocity *= Math.pow(0.08, dt);
+        angle += velocity * dt;
+        render();
+        if (Math.abs(velocity) > 8) frame = requestAnimationFrame(coast);
+        else {
+          moving = false;
+          send({ active: false });
+        }
+      };
+      frame = requestAnimationFrame(coast);
+    };
+    hit.addEventListener("pointerup", release);
+    hit.addEventListener("pointercancel", release);
+  }
+</script>

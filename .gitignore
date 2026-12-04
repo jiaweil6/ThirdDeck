@@ -1,13 +1,13 @@
 # data / results
-data/*
-!data/.gitkeep
-outputs/*
-!outputs/.gitkeep
+data/
+outputs/
 external/
 
 # audio, latents, checkpoints
 *.wav
 *.mp3
+# except the demo page's licence-checked clips (website/scripts/build_demo.py)
+!website/public/audio/*.mp3
 *.flac
 *.npy
 *.pt
@@ -24,9 +24,8 @@ __pycache__/
 .DS_Store
 .vscode/
 
-# papers stay out of the repo (proposal, midway, final report, poster, project page)
+# papers stay out of the repo (proposal, midway, final report, poster)
 docs/
-website/
 
 # run logs (Modal call ids), kept local
 logs/
