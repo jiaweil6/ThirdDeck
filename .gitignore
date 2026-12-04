@@ -1,6 +1,6 @@
 # data / results
-data/
-outputs/
+/data/
+/outputs/
 external/
 
 # audio, latents, checkpoints

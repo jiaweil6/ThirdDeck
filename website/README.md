@@ -1,6 +1,6 @@
 # ThirdDeck demo page
 
-The project page at https://davidliu.io/ThirdDeck/, built with Astro from [RomanHauksson/academic-project-astro-template](https://github.com/RomanHauksson/academic-project-astro-template). The source lives here on `main`; the built site is published from the `gh-pages` branch.
+The project page at https://davidliu.io/ThirdDeck/, built with Astro from [RomanHauksson/academic-project-astro-template](https://github.com/RomanHauksson/academic-project-astro-template). The source lives here on `main`, and GitHub Actions publishes it on every push.
 
 ## Edit
 
@@ -32,14 +32,6 @@ It encodes the 32 clips (8 examples x 4 methods, seed 0), the scratch sample, th
 
 ## Publish
 
-From the repo root:
+Push to `main`. `.github/workflows/website.yml` rebuilds and deploys the site whenever a push touches `website/`, usually within two minutes. Watch it, or rerun it with "Run workflow", in the repo's Actions tab. A failed build leaves the last good version online.
 
-```
-cd website && npx astro build --site https://davidliu.io --base /ThirdDeck && touch dist/.nojekyll && cd ..
-git worktree add ../ThirdDeck-pages gh-pages
-rsync -a --delete --exclude .git website/dist/ ../ThirdDeck-pages/
-cd ../ThirdDeck-pages && git add -A && git commit -m "Update the demo page" && git push
-cd ../ThirdDeck && git worktree remove ../ThirdDeck-pages
-```
-
-GitHub redeploys about a minute after the push.
+`qr/` holds the poster's QR code for https://davidliu.io/ThirdDeck/ (PNG for screens, SVG for print).
