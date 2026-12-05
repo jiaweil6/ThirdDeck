@@ -2,6 +2,8 @@
 
 Generating DJ transitions between two songs with Stable Audio 3 (SA3). Given 12 s of song A and 12 s of song B, we fill the 32 beats between them so the beat keeps going, the key hands off from A to B, and the audio never drops out. 10-423/623 Generative AI final project, Carnegie Mellon, Fall 2026, by Jiawei Liu, Justin Wang and Lehao Zhu.
 
+**Demo:** https://davidliu.io/ThirdDeck/ lets you listen to 8 test transitions by 4 methods and follow where song A, the transition and song B play.
+
 **Report:** the final executive summary PDF is on the [Releases](../../releases) page.
 
 ## Final method
