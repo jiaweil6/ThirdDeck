@@ -3,12 +3,11 @@ import { Font } from "astro:assets";
 
 import Table from "../components/Table.astro";
 import Hero from "../components/Hero.astro";
-import Contents from "../components/Contents.astro";
 
 import "../styles/global.css";
 import "katex/dist/katex-swap.css";
 
-import { Content, frontmatter, getHeadings } from "../paper.mdx";
+import { Content, frontmatter } from "../paper.mdx";
 
 interface Frontmatter {
   title: string;
@@ -22,7 +21,6 @@ const { title, description, favicon, thumbnail, theme = "device" } = frontmatter
 
 const baseUrl = import.meta.env.BASE_URL;
 const prefix = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
-const headings = getHeadings().filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 <!doctype html>
@@ -47,17 +45,11 @@ const headings = getHeadings().filter((h) => h.depth === 2 || h.depth === 3);
   </head>
   <body class="bg-white font-(family-name:--font-sans) text-[var(--td-text)]">
     <Hero />
-    <Contents headings={headings} variant="bar" />
-    <div class="mx-auto flex max-w-[78rem] gap-12 px-6 lg:px-8">
-      <aside class="hidden w-56 shrink-0 lg:block">
-        <Contents headings={headings} variant="sidebar" />
-      </aside>
-      <main class="prose prose-lg min-w-0 max-w-[50rem] flex-1 pt-6 pb-6 lg:pt-10">
-        <Content components={{ table: Table }} />
-      </main>
-    </div>
-    <footer class="mx-auto max-w-[78rem] px-6 lg:px-8">
-      <div class="mt-24 border-t border-[var(--td-hairline)] pt-6 pb-8 text-sm leading-6 text-[var(--td-muted)] lg:ml-[17rem] lg:max-w-[50rem]">
+    <main class="prose prose-lg mx-auto max-w-[46rem] px-6 pt-6 pb-6 lg:pt-10">
+      <Content components={{ table: Table }} />
+    </main>
+    <footer class="mx-auto max-w-[46rem] px-6">
+      <div class="mt-24 border-t border-[var(--td-hairline)] pt-6 pb-8 text-sm leading-6 text-[var(--td-muted)]">
         <p>ThirdDeck · Jiawei Liu, Justin Wang, Lehao Zhu · 10-423/623 Generative AI, Fall 2026, Carnegie Mellon University</p>
         <p class="mt-1">
           Built with <a class="underline decoration-[rgba(17,24,39,0.2)] underline-offset-4 transition-colors duration-150 hover:text-[var(--td-text)]" href="https://research-template.roman.technology" rel="nofollow">Roman Hauksson-Neill's project page template</a>

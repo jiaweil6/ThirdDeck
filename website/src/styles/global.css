@@ -229,22 +229,6 @@ main .katex-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* keycaps for the player's shortcuts */
-.td-key {
-  display: inline-block;
-  min-width: 20px;
-  padding: 0 4px;
-  border: 1px solid var(--td-hairline);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
-  color: var(--td-text-2);
-  background: #fff;
-}
-
 html {
   scroll-behavior: smooth;
 }
@@ -284,16 +268,5 @@ html {
   border-top: 0;
 }
 .prose :where(h2, h3) {
-  scroll-margin-top: 4.5rem;
-}
-@media (min-width: 64rem) {
-  .prose :where(h2, h3) {
-    scroll-margin-top: 1.5rem;
-  }
-}
-.td-num {
-  margin-right: 0.3em;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-weight: 400;
-  color: var(--td-muted);
+  scroll-margin-top: 1.5rem;
 }

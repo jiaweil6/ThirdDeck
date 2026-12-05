@@ -13,10 +13,9 @@ npm run dev
 
 Then open http://localhost:4321; the page reloads as you save.
 
-- `src/paper.mdx`: all the text, sections and figures. Section numbers are written into the headings (`## <span class="td-num">5</span> Results`), and the sidebar reads them from there.
+- `src/paper.mdx`: all the text and figures. The page is a short, listen-first introduction (Listen, How it works, What we found, Team, Music credits); the method and full results belong in the report, not here.
 - `src/components/Hero.astro`: the dark opening band, the three decks and the scratch easter egg on the middle deck.
 - `src/components/TransitionPlayer.tsx`: the audio player.
-- `src/components/Contents.astro`: the sidebar and the phone contents bar. Short labels for subsections are in its `SHORT` map.
 - `src/assets/fig/`: figures, copied from `docs/poster/figures/`. Replace a PNG with the same name to update it.
 - `src/styles/global.css`: colours and type, under "ThirdDeck".
 

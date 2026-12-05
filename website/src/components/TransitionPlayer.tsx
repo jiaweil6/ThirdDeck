@@ -1,7 +1,7 @@
 // Plays one song pair under every method on a shared timeline: A | G | B regions, the 32 target beats, and the key
 // each half of G should be in. Switching methods keeps the playback position, so G can be compared directly.
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import data from "../data/demo.json";
 
 type Lane = { id: string; file: string; duration: number; beat_f1: number; key_acc: number; dropout: number; peaks: number[] };
@@ -201,17 +201,6 @@ export default function TransitionPlayer() {
     if (on && (now < g0 || now >= g1)) seek(g0, playing);
   };
 
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (e.key >= "1" && e.key <= "4") switchTo(METHODS[Number(e.key) - 1].id);
-    else if (e.key === "k" || (e.key === " " && tag !== "BUTTON" && tag !== "INPUT")) playing ? pause() : play();
-    else if (e.key === "g") seek(g0 - 2, true);
-    else if (tag !== "INPUT" && e.key === "ArrowRight") seek(now + 5);
-    else if (tag !== "INPUT" && e.key === "ArrowLeft") seek(now - 5);
-    else return;
-    e.preventDefault();
-  };
-
   const onLaneTap = (e: MouseEvent<HTMLDivElement>, id: string) => {
     if (id !== method) return switchTo(id);
     const box = e.currentTarget.getBoundingClientRect();
@@ -267,10 +256,8 @@ export default function TransitionPlayer() {
 
   return (
     <div
-      className="not-prose rounded-2xl border border-[var(--td-hairline)] bg-white shadow-[0_8px_24px_rgba(17,24,39,0.06)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--td-accent)]"
-      tabIndex={0}
-      onKeyDown={onKey}
-      aria-label="Transition player. Keys: K or space play and pause, 1 to 4 switch method, G jumps to the transition, arrows seek."
+      className="not-prose rounded-2xl border border-[var(--td-hairline)] bg-white shadow-[0_8px_24px_rgba(17,24,39,0.06)]"
+      aria-label="Transition player"
     >
       {/* which song pair: the test grid, tempos by keys */}
       <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:gap-8 sm:p-6">
@@ -468,11 +455,6 @@ export default function TransitionPlayer() {
       <div className="flex flex-col gap-2 border-t border-[var(--td-hairline)] px-4 py-4 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-6">
         <p className="text-[var(--td-text-2)]">
           <span className="font-medium text-[var(--td-text)]">{activeMethod.label}</span> · {activeMethod.note}
-        </p>
-        <p className="hidden shrink-0 items-center gap-1.5 text-xs text-[var(--td-muted)] sm:flex">
-          <kbd className="td-key">1</kbd>–<kbd className="td-key">4</kbd> method
-          <kbd className="td-key ml-2">K</kbd> play
-          <kbd className="td-key ml-2">G</kbd> jump
         </p>
       </div>
     </div>
